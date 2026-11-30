@@ -29,10 +29,12 @@ export function useGameCode() {
 	const parts = value.split('-');
 	const currentPart = parts.at(-1) || '';
 	const wordInfo = getWordListForPosition(parts);
-	const suggestions = useMemo(
-		() => (wordInfo && currentPart ? findMatches(currentPart, wordInfo.list).slice(0, 8) : []),
-		[currentPart, wordInfo],
-	);
+	const suggestions = useMemo(() => {
+		const inputParts = value.split('-');
+		const inputCurrentPart = inputParts.at(-1) || '';
+		const inputWordInfo = getWordListForPosition(inputParts);
+		return inputWordInfo && inputCurrentPart ? findMatches(inputCurrentPart, inputWordInfo.list).slice(0, 8) : [];
+	}, [value]);
 
 	const isComplete = isValidGameId(value);
 

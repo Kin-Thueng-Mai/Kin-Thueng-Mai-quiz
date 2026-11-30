@@ -33,25 +33,9 @@ const PlayerActiveGame = lazy(() => import('@/features/game/player/player-active
 
 // Player view state machine
 type PlayerView =
-	| 'LOADING'
-	| 'JOIN_GAME'
-	| 'NICKNAME'
-	| 'GAME'
-	| 'GAME_IN_PROGRESS'
-	| 'ROOM_NOT_FOUND'
-	| 'SESSION_EXPIRED'
-	| 'GAME_FULL'
-	| 'REMOVED';
+	'LOADING' | 'JOIN_GAME' | 'NICKNAME' | 'GAME' | 'GAME_IN_PROGRESS' | 'ROOM_NOT_FOUND' | 'SESSION_EXPIRED' | 'GAME_FULL' | 'REMOVED';
 type PlayerViewEvent =
-	| 'CONNECTED'
-	| 'JOINED'
-	| 'GAME_STARTED'
-	| 'GAME_NOT_FOUND'
-	| 'SESSION_INVALID'
-	| 'GAME_FULL'
-	| 'KICKED'
-	| 'RETRY'
-	| 'GAME_CODE_ENTERED';
+	'CONNECTED' | 'JOINED' | 'GAME_STARTED' | 'GAME_NOT_FOUND' | 'SESSION_INVALID' | 'GAME_FULL' | 'KICKED' | 'RETRY' | 'GAME_CODE_ENTERED';
 
 const playerViewMachine = createMachine<PlayerView, PlayerViewEvent>({
 	LOADING: {

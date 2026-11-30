@@ -14,9 +14,7 @@ export type GenerationStatus = {
 };
 
 export type QuizGenerateSSEEvent =
-	| { event: 'status'; data: GenerationStatus }
-	| { event: 'complete'; data: ApiResponse<Quiz> }
-	| { event: 'error'; data: ApiResponse };
+	{ event: 'status'; data: GenerationStatus } | { event: 'complete'; data: ApiResponse<Quiz> } | { event: 'error'; data: ApiResponse };
 export interface Question {
 	text: string;
 	options: string[];

@@ -62,6 +62,12 @@ export default defineConfig(
 					bun: true,
 					project: import.meta.dirname,
 				}),
+				// Fall back to runtime exports when a package's wildcard types export cannot resolve a .js import.
+				createTypeScriptImportResolver({
+					bun: true,
+					project: import.meta.dirname,
+					conditionNames: ['import', 'node', 'default'],
+				}),
 			],
 		},
 		rules: {

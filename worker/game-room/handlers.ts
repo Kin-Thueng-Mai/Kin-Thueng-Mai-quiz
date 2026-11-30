@@ -14,6 +14,7 @@ import {
 	processAnswersAndUpdateScores,
 	questionHasModifiers,
 } from '../game';
+import { timingSafeEqual } from '../lib/utilities';
 import {
 	type BroadcastContext,
 	broadcastGameEnd,
@@ -29,7 +30,6 @@ import {
 } from './broadcast-helpers';
 import { sendCurrentStateToPlayer } from './state-sync';
 import { type WebSocketAttachment, getAttachment } from './types';
-import { timingSafeEqual } from '../lib/utilities';
 
 import type { Answer, ClientMessage, EmojiReaction, GameState, Player } from '@shared/types';
 

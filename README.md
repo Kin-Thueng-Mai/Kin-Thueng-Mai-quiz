@@ -66,6 +66,12 @@ bun install
 bunx cf auth login
 ```
 
+### Dependency compatibility
+
+React Query is constrained to `5.101.x` because the app uses its experimental `query.promise` API, which was removed in `5.102.0`. Upgrading beyond that requires migrating the Suspense data-loading code. Keep `@vitest/browser` aligned with the Vitest runner, and update the pinned Cloudflare Vite plugin and `cf` CLI together when migrating the build tooling.
+
+Storybook stays on `10.5.x` to support Vitest 3; Storybook 10.6 requires Vitest 4 or newer. The MCP SDK version matches the exact peer dependency required by the pinned Agents SDK.
+
 ### Environment
 
 Copy `.env.example` to `.env.local` and fill in the required values:
