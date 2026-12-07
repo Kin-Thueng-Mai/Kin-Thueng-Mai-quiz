@@ -5,6 +5,7 @@ import {
 	buildGetReadyMessage,
 	buildLeaderboardMessage,
 	buildLobbyMessage,
+	buildPlayerLobbyMessage,
 	buildQuestionMessage,
 	buildQuestionModifierMessage,
 	buildReadingEndMessage,
@@ -35,14 +36,27 @@ export function sendMessage(ws: WebSocket, message: ServerMessage): void {
 }
 
 /**
+ * Send an already-serialized message. Broadcasts serialize once and reuse the string,
+ * which keeps a 150-player lobby from re-encoding the same player list per socket.
+ */
+function sendSerialized(ws: WebSocket, payload: string): void {
+	try {
+		ws.send(payload);
+	} catch (error) {
+		console.error('Failed to send message:', error);
+	}
+}
+
+/**
  * Broadcast a message to all authenticated WebSocket connections.
  */
 function broadcastToAll(context: BroadcastContext, message: ServerMessage): void {
+	const payload = serializeMessage(message);
 	const sockets = context.getWebSockets();
 	for (const ws of sockets) {
 		const attachment = getAttachment(ws);
 		if (attachment?.authenticated) {
-			sendMessage(ws, message);
+			sendSerialized(ws, payload);
 		}
 	}
 }
@@ -51,11 +65,12 @@ function broadcastToAll(context: BroadcastContext, message: ServerMessage): void
  * Broadcast a message to all authenticated WebSocket connections with a specific role.
  */
 export function broadcastToRole(context: BroadcastContext, role: ClientRole, message: ServerMessage): void {
+	const payload = serializeMessage(message);
 	const sockets = context.getWebSockets();
 	for (const ws of sockets) {
 		const attachment = getAttachment(ws);
 		if (attachment?.authenticated && attachment.role === role) {
-			sendMessage(ws, message);
+			sendSerialized(ws, payload);
 		}
 	}
 }
@@ -71,10 +86,64 @@ export function getReadyCountdownMs(environment: Env): number {
 }
 
 /**
+ * Ids of joined players that have an open socket. `closing` is left out on purpose:
+ * inside webSocketClose the socket that is going away can still be listed.
+ */
+export function onlinePlayerIds(context: BroadcastContext, closing?: WebSocket): Set<string> {
+	const online = new Set<string>();
+	for (const ws of context.getWebSockets()) {
+		if (ws === closing) continue;
+		const attachment = getAttachment(ws);
+		if (attachment?.authenticated && attachment.role === 'player' && attachment.playerId) online.add(attachment.playerId);
+	}
+	return online;
+}
+
+/**
+ * Players still in play for the current question: online now, or already answered.
+ * Someone who answered and then dropped still counts, so "answered X of N" never goes over N.
+ */
+export function activePlayerCount(state: GameState, online: ReadonlySet<string>): number {
+	const answered = new Set(state.answers.map((answer) => answer.playerId));
+	return state.players.filter((player) => online.has(player.id) || answered.has(player.id)).length;
+}
+
+/**
+ * Everyone still online has answered, so the question can close early.
+ * Needs at least one online player: if a Wi-Fi drop takes the whole room away,
+ * the question keeps its timer and the phones can come back and answer.
+ */
+export function allOnlineAnswered(state: GameState, online: ReadonlySet<string>): boolean {
+	const answered = new Set(state.answers.map((answer) => answer.playerId));
+	const onlinePlayers = state.players.filter((player) => online.has(player.id));
+	return onlinePlayers.length > 0 && onlinePlayers.every((player) => answered.has(player.id));
+}
+
+/**
+ * Tell the host how many phones are connected, during the game.
+ */
+export function broadcastPresence(context: BroadcastContext, state: GameState, closing?: WebSocket): void {
+	const online = onlinePlayerIds(context, closing);
+	broadcastToRole(context, 'host', {
+		type: 'presence',
+		onlineCount: state.players.filter((player) => online.has(player.id)).length,
+		activePlayers: activePlayerCount(state, online),
+	});
+}
+
+/**
  * Broadcast lobby update to all connected clients.
  */
-export function broadcastLobbyUpdate(context: BroadcastContext, state: GameState): void {
-	broadcastToAll(context, buildLobbyMessage(state));
+export function broadcastLobbyUpdate(context: BroadcastContext, state: GameState, closing?: WebSocket): void {
+	// One pass over the sockets: this runs on every join, so a 400-person room reads each attachment once, not twice.
+	const hostPayload = serializeMessage(buildLobbyMessage(state, onlinePlayerIds(context, closing)));
+	const playerPayload = serializeMessage(buildPlayerLobbyMessage(state));
+	for (const ws of context.getWebSockets()) {
+		if (ws === closing) continue;
+		const attachment = getAttachment(ws);
+		if (!attachment?.authenticated) continue;
+		sendSerialized(ws, attachment.role === 'host' ? hostPayload : playerPayload);
+	}
 }
 
 /**
@@ -96,6 +165,8 @@ export function broadcastQuestionModifier(context: BroadcastContext, state: Game
  */
 export function broadcastQuestionStart(context: BroadcastContext, state: GameState): void {
 	broadcastToAll(context, buildQuestionMessage(state));
+	// The host's "answered X of N" starts from the phones connected now, not everyone who ever joined.
+	broadcastPresence(context, state);
 }
 
 /**

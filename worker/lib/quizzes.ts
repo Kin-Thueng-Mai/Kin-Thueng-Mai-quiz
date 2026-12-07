@@ -1,79 +1,34 @@
-import { getBackgroundImagePath } from '@shared/background-images';
+import { TRAINING_QUIZ } from './training-quiz';
 
 import type { Question, Quiz } from '@shared/types';
 
-export const GENERAL_KNOWLEDGE_QUIZ: Question[] = [
-	{
-		text: 'What is the capital of France?',
-		options: ['Berlin', 'Madrid', 'Paris', 'Rome'],
-		correctAnswerIndex: 2,
-		backgroundImage: getBackgroundImagePath('party'),
-	},
-	{
-		text: 'Which planet is known as the Red Planet?',
-		options: ['Earth', 'Mars', 'Jupiter', 'Venus'],
-		correctAnswerIndex: 1,
-	},
-	{
-		text: 'What is the largest ocean on Earth?',
-		options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'],
-		correctAnswerIndex: 3,
-		isDoublePoints: true,
-		backgroundImage: getBackgroundImagePath('sunset'),
-	},
-	{
-		text: "Who wrote 'To Kill a Mockingbird'?",
-		options: ['Harper Lee', 'J.K. Rowling', 'Ernest Hemingway', 'Mark Twain'],
-		correctAnswerIndex: 0,
-	},
-];
+/**
+ * Question sets for the กินถึงไหม training.
+ * The 20 questions come from slides/quiz-training.md (scripts/import-quiz-md.py).
+ */
 
-const TECH_QUIZ: Question[] = [
-	{
-		text: "What does 'CPU' stand for?",
-		options: ['Central Processing Unit', 'Computer Personal Unit', 'Central Processor Unit', 'Control Processing Unit'],
-		correctAnswerIndex: 0,
-		backgroundImage: getBackgroundImagePath('tech'),
-	},
-	{
-		text: 'Which company developed the JavaScript programming language?',
-		options: ['Microsoft', 'Apple', 'Netscape', 'Sun Microsystems'],
-		correctAnswerIndex: 2,
-		backgroundImage: getBackgroundImagePath('tech'),
-	},
-	{
-		text: 'What is the main function of a DNS server?',
-		options: ['To store websites', 'To resolve domain names to IP addresses', 'To send emails', 'To secure network connections'],
-		correctAnswerIndex: 1,
-		isDoublePoints: true,
-		backgroundImage: getBackgroundImagePath('tech'),
-	},
-];
+/** Default quiz (used when a game is created without a quiz id). */
+export const GENERAL_KNOWLEDGE_QUIZ: Question[] = TRAINING_QUIZ;
 
-const GEOGRAPHY_QUIZ: Question[] = [
+/** Two questions so the room learns the controls before the real quiz. */
+const WARM_UP_QUIZ: Question[] = [
 	{
-		text: 'What is the longest river in the world?',
-		options: ['Amazon River', 'Nile River', 'Yangtze River', 'Mississippi River'],
-		correctAnswerIndex: 1,
-		backgroundImage: getBackgroundImagePath('sunset'),
-	},
-	{
-		text: 'Which desert is the largest in the world?',
-		options: ['Sahara Desert', 'Arabian Desert', 'Gobi Desert', 'Antarctic Polar Desert'],
-		correctAnswerIndex: 3,
-		backgroundImage: getBackgroundImagePath('sunset'),
-	},
-	{
-		text: 'What is the capital of Australia?',
-		options: ['Sydney', 'Melbourne', 'Canberra', 'Perth'],
+		text: 'ลองตอบดู: แอปกินถึงไหม ดูแลสุขภาพตามเสาหลักกี่ด้าน',
+		options: ['2 ด้าน', '4 ด้าน', '6 ด้าน', '10 ด้าน'],
 		correctAnswerIndex: 2,
-		isDoublePoints: true,
-		backgroundImage: getBackgroundImagePath('sunset'),
+		explanation: 'ดูแล 6 ด้าน ตาม 6 เสาหลักของเวชศาสตร์วิถีชีวิต',
+	},
+	{
+		text: 'มาสคอตกินถึงไหม ถืออะไรอยู่ในมือ',
+		options: ['ไมโครโฟน', 'ส้อมกับชามข้าว', 'ดัมเบล', 'โทรศัพท์'],
+		correctAnswerIndex: 1,
+		explanation: 'ถือส้อมกับชามข้าว พร้อมโชว์กล้าม กินให้ถึง ขยับให้พอ',
 	},
 ];
 
 export const PREDEFINED_QUIZZES: Quiz[] = [
-	{ id: 'general', title: 'General Knowledge', questions: GENERAL_KNOWLEDGE_QUIZ, type: 'predefined' },
-	{ id: 'tech', title: 'Tech Trivia', questions: TECH_QUIZ, type: 'predefined' },
-	{ id: 'geo', title: 'World Geography', questions: GEOGRAPHY_QUIZ, type: 'predefined' },
+	{ id: 'general', title: 'แบบทดสอบความรู้', questions: GENERAL_KNOWLEDGE_QUIZ, type: 'predefined' },
+	{ id: 'part1', title: 'ครึ่งแรก ข้อ 1-10', questions: TRAINING_QUIZ.slice(0, 10), type: 'predefined' },
+	{ id: 'part2', title: 'ครึ่งหลัง ข้อ 11-20', questions: TRAINING_QUIZ.slice(10), type: 'predefined' },
+	{ id: 'warmup', title: 'อุ่นเครื่อง 2 ข้อ', questions: WARM_UP_QUIZ, type: 'predefined' },
 ];

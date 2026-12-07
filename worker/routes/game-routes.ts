@@ -8,11 +8,15 @@ import { GENERAL_KNOWLEDGE_QUIZ, PREDEFINED_QUIZZES } from '../lib/quizzes';
 import { withRetry } from '../lib/retry-proxy';
 import { checkRateLimit } from '../lib/utilities';
 import { protectedHeaderSchema, getUserId, verifyTurnstile } from '../lib/validators';
-import { generateGameId } from '../lib/words';
 
 import type { GameRoomDurableObject } from '../durable/game-room';
 import type { UserStoreDurableObject } from '../durable/user-store';
 import type { ApiResponse, GameState } from '@shared/types';
+
+/** Six digits, no leading zero. */
+function makeRoomCode(): string {
+	return String(100_000 + Math.floor(Math.random() * 900_000));
+}
 
 let _gameRoom: DurableObjectNamespace<GameRoomDurableObject>;
 let _userStore: DurableObjectNamespace<UserStoreDurableObject>;
@@ -107,34 +111,43 @@ export const gameRoutes = new Hono<{ Bindings: never }>()
 			const rateLimitResponse = await checkRateLimit(c, env.GAME_RATE_LIMITER, 'game-create');
 			if (rateLimitResponse) return rateLimitResponse;
 
-			const { quizId } = c.req.valid('json');
+			const { quizId, code, timeLimitSec, testType } = c.req.valid('json');
+			const hostUserId = getUserId(c);
 
 			// Resolve questions from quiz ID
 			let questions = GENERAL_KNOWLEDGE_QUIZ;
+			let quizTitle = PREDEFINED_QUIZZES[0]?.title ?? 'ชุดคำถาม';
 			if (quizId) {
 				const userId = getUserId(c);
 				const quizStoreStub = UserStore().getByName(`user:${userId}`);
 				const customQuiz = await quizStoreStub.getCustomQuizById(quizId);
 				if (customQuiz) {
 					questions = customQuiz.questions;
+					quizTitle = customQuiz.title;
 				} else {
 					const predefinedQuiz = PREDEFINED_QUIZZES.find((q) => q.id === quizId);
 					if (predefinedQuiz) {
 						questions = predefinedQuiz.questions;
+						quizTitle = predefinedQuiz.title;
 					}
 				}
 			}
 
-			// Generate a unique game ID for the room (adjective-color-animal format)
-			const gameId = generateGameId();
-			const gameRoomStub = GameRoom().getByName(gameId);
+			const timeLimitMs = timeLimitSec ? timeLimitSec * 1000 : undefined;
 
-			// Create game with the resolved questions (copied into game state)
-			const data = await gameRoomStub.createGame(gameId, questions);
-			if ('error' in data) {
-				return c.json({ success: false, error: data.error }, 400);
+			// The host's own code, or a short number that is easy to type on a phone
+			const candidates = code ? [code] : Array.from({ length: 6 }, () => makeRoomCode());
+			for (const gameId of candidates) {
+				const data = await GameRoom()
+					.getByName(gameId)
+					.createGame(gameId, questions, { timeLimitMs, hostUserId, quizTitle, testType: testType ?? 'practice' });
+				if (!('error' in data)) {
+					return c.json({ success: true, data } satisfies ApiResponse<GameState>);
+				}
+				if (data.error !== 'CODE_TAKEN') {
+					return c.json({ success: false, error: data.error }, 400);
+				}
 			}
-
-			return c.json({ success: true, data } satisfies ApiResponse<GameState>);
+			return c.json({ success: false, error: 'รหัสห้องนี้มีคนใช้อยู่ ลองรหัสอื่น' }, 409);
 		},
 	);

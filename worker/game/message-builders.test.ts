@@ -80,6 +80,16 @@ describe('messageBuilders.ts', () => {
 			}
 		});
 
+		it('marks players without a connection as offline and counts who is online', () => {
+			const message = buildLobbyMessage(createMockState(), new Set(['p1']));
+
+			if (message.type === 'lobbyUpdate') {
+				expect(message.players[0]).toEqual({ id: 'p1', name: 'Alice' });
+				expect(message.players[1]).toEqual({ id: 'p2', name: 'Bob', offline: true });
+				expect(message.onlineCount).toBe(1);
+			}
+		});
+
 		it('handles empty players list', () => {
 			const state = createMockState({ players: [] });
 			const message = buildLobbyMessage(state);

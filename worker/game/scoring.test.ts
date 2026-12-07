@@ -250,3 +250,40 @@ describe('scoring.ts', () => {
 		});
 	});
 });
+
+describe('results record', () => {
+	it('keeps each pick and counts correct answers per player', async () => {
+		const { buildGameResult, recordQuestionPicks } = await import('./scoring');
+		// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- partial game state is enough for this test
+		const state = {
+			id: '123456',
+			pin: '1',
+			phase: 'REVEAL',
+			phaseVersion: 1,
+			players: [
+				{ id: 'a', name: 'สมชาย ใจดี', score: 0, answered: true },
+				{ id: 'b', name: 'มาลี ดีใจ', score: 0, answered: false },
+			],
+			questions: [
+				{ text: 'q1', options: ['x', 'y'], correctAnswerIndex: 1 },
+				{ text: 'q2', options: ['x', 'y'], correctAnswerIndex: 0 },
+			],
+			currentQuestionIndex: 0,
+			questionStartTime: 0,
+			phaseEnteredAt: 0,
+			answers: [{ playerId: 'a', answerIndex: 1, time: 100 }],
+			quizTitle: 'ชุดทดสอบ',
+			testType: 'pre',
+			createdAt: 5,
+		} as unknown as GameState;
+		recordQuestionPicks(state);
+		recordQuestionPicks(state);
+		const result = buildGameResult(state, 1, false);
+		expect(result.id).toBe('123456-5');
+		expect(result.testType).toBe('pre');
+		expect(result.players[0]).toMatchObject({ name: 'สมชาย ใจดี', correct: 1, answered: 1, picks: [1] });
+		// eslint-disable-next-line unicorn/no-null -- picks are stored as JSON, where a missing answer is null
+		expect(result.players[1]).toMatchObject({ name: 'มาลี ดีใจ', correct: 0, answered: 0, picks: [null] });
+		expect(result.questions).toHaveLength(1);
+	});
+});

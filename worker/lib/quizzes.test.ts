@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { LIMITS } from '@shared/validation';
+
 import { GENERAL_KNOWLEDGE_QUIZ, PREDEFINED_QUIZZES } from './quizzes';
 
 describe('quizzes.ts', () => {
@@ -104,22 +106,24 @@ describe('quizzes.ts', () => {
 	});
 
 	describe('Specific quiz content', () => {
-		it('contains General Knowledge quiz', () => {
+		it('contains the 20-question training quiz', () => {
 			const general = PREDEFINED_QUIZZES.find((q) => q.id === 'general');
 			expect(general).toBeDefined();
-			expect(general?.title).toBe('General Knowledge');
+			expect(general?.questions.length).toBe(20);
 		});
 
-		it('contains Tech Trivia quiz', () => {
-			const tech = PREDEFINED_QUIZZES.find((q) => q.id === 'tech');
-			expect(tech).toBeDefined();
-			expect(tech?.title).toBe('Tech Trivia');
+		it('contains the warm-up quiz', () => {
+			const warmup = PREDEFINED_QUIZZES.find((q) => q.id === 'warmup');
+			expect(warmup).toBeDefined();
 		});
 
-		it('contains World Geography quiz', () => {
-			const geo = PREDEFINED_QUIZZES.find((q) => q.id === 'geo');
-			expect(geo).toBeDefined();
-			expect(geo?.title).toBe('World Geography');
+		it('every question explains its answer and fits the editor limits', () => {
+			for (const question of PREDEFINED_QUIZZES.flatMap((q) => q.questions)) {
+				expect(question.explanation?.trim().length).toBeGreaterThan(0);
+				expect(question.explanation!.length).toBeLessThanOrEqual(LIMITS.EXPLANATION_MAX);
+				expect(question.text.length).toBeLessThanOrEqual(LIMITS.QUESTION_TEXT_MAX);
+				for (const option of question.options) expect(option.length).toBeLessThanOrEqual(LIMITS.OPTION_TEXT_MAX);
+			}
 		});
 	});
 });

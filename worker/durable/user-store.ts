@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 
-import type { Quiz } from '@shared/types';
+import type { GameResult, GameResultSummary, Quiz } from '@shared/types';
 
 // 6 months in milliseconds for data expiration
 const SIX_MONTHS_MS = 6 * 30 * 24 * 60 * 60 * 1000;
@@ -105,5 +105,40 @@ export class UserStoreDurableObject extends DurableObject<Env> {
 			return { success: true };
 		}
 		return { success: false };
+	}
+
+	// ============ Game results (pre-test / post-test records) ============
+
+	private summarize(result: GameResult): GameResultSummary {
+		const { questions: _questions, players, ...rest } = result;
+		const averageCorrect = players.length > 0 ? players.reduce((sum, p) => sum + p.correct, 0) / players.length : 0;
+		return { ...rest, playerCount: players.length, averageCorrect };
+	}
+
+	/** Save or update one game's record. */
+	async saveGameResult(result: GameResult): Promise<void> {
+		await this.ctx.storage.put(`result:${result.id}`, result);
+		const index = (await this.ctx.storage.get<GameResultSummary[]>('results_index')) ?? [];
+		const summary = this.summarize(result);
+		const position = index.findIndex((item) => item.id === result.id);
+		if (position === -1) index.unshift(summary);
+		else index[position] = summary;
+		await this.ctx.storage.put('results_index', index);
+		await this.ctx.storage.put('last_access', Date.now());
+	}
+
+	async getGameResults(): Promise<GameResultSummary[]> {
+		return (await this.ctx.storage.get<GameResultSummary[]>('results_index')) ?? [];
+	}
+
+	async getGameResult(id: string): Promise<GameResult | undefined> {
+		return this.ctx.storage.get<GameResult>(`result:${id}`);
+	}
+
+	async deleteGameResult(id: string): Promise<boolean> {
+		const index = (await this.ctx.storage.get<GameResultSummary[]>('results_index')) ?? [];
+		const filtered = index.filter((item) => item.id !== id);
+		await this.ctx.storage.put('results_index', filtered);
+		return this.ctx.storage.delete(`result:${id}`);
 	}
 }

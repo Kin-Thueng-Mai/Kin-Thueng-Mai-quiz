@@ -1,3 +1,4 @@
+import { exports } from 'cloudflare:workers';
 import { z } from 'zod';
 
 import { ErrorCode, createError } from '@shared/errors';
@@ -10,13 +11,19 @@ import {
 	MAX_PLAYERS,
 	QUESTION_MODIFIER_DURATION_MS,
 	QUESTION_READING_MS,
-	QUESTION_TIME_LIMIT_MS,
+	timeLimitOf,
+	buildGameResult,
 	processAnswersAndUpdateScores,
+	recordQuestionPicks,
 	questionHasModifiers,
 } from '../game';
 import { timingSafeEqual } from '../lib/utilities';
 import {
 	type BroadcastContext,
+	activePlayerCount,
+	allOnlineAnswered,
+	broadcastPresence,
+	onlinePlayerIds,
 	broadcastGameEnd,
 	broadcastGetReady,
 	broadcastLeaderboard,
@@ -94,6 +101,8 @@ export async function handlePlayerConnect(
 		// Send back the token so client can verify/restore it
 		sendMessage(ws, { type: 'connected', role: 'player', playerId, playerToken: existingPlayer.token });
 		sendCurrentStateToPlayer(ws, state, playerId!, context.env);
+		// Back online: the host's grey name and counts turn normal again
+		await handlePresenceChange(context, getFullGameState);
 	} else {
 		// New player - needs to join
 		ws.serializeAttachment({
@@ -119,6 +128,7 @@ export async function handleJoin(
 	attachment: WebSocketAttachment,
 	nickname: string,
 	getFullGameState: () => Promise<GameState | undefined>,
+	avatar?: string,
 ): Promise<void> {
 	if (attachment.role !== 'player') {
 		sendMessage(ws, { type: 'error', ...createError(ErrorCode.ONLY_PLAYERS_CAN_JOIN) });
@@ -156,7 +166,7 @@ export async function handleJoin(
 
 	const playerId = crypto.randomUUID();
 	const playerToken = crypto.randomUUID();
-	const newPlayer: Player = { id: playerId, name: validatedNickname, score: 0, answered: false, token: playerToken };
+	const newPlayer: Player = { id: playerId, name: validatedNickname, avatar, score: 0, answered: false, token: playerToken };
 	state.players.push(newPlayer);
 	await context.storage.put('game_state', state);
 
@@ -241,7 +251,7 @@ export async function handleSubmitAnswer(
 
 	// Defense-in-depth: clamp to non-negative to prevent score inflation from timing edge cases
 	const timeTaken = Math.max(0, Date.now() - state.questionStartTime);
-	if (timeTaken > QUESTION_TIME_LIMIT_MS) {
+	if (timeTaken > timeLimitOf(state)) {
 		sendMessage(ws, { type: 'error', ...createError(ErrorCode.TIME_EXPIRED) });
 		return;
 	}
@@ -253,20 +263,48 @@ export async function handleSubmitAnswer(
 	// Confirm to player
 	sendMessage(ws, { type: 'answerReceived', answerIndex });
 
-	// Notify host of answer count
+	// Notify host of answer count, out of the players still in play (dropped phones don't count)
+	const online = onlinePlayerIds(context);
 	broadcastToRole(context, 'host', {
 		type: 'playerAnswered',
 		playerId,
 		answeredCount: state.answers.length,
-		totalPlayers: state.players.length,
+		totalPlayers: activePlayerCount(state, online),
 	});
 
-	// Auto-advance to reveal if all players answered (after a short delay)
-	if (state.answers.length === state.players.length) {
-		const elapsed = Date.now() - state.questionStartTime;
-		const remainingTime = QUESTION_TIME_LIMIT_MS - elapsed;
-		const delay = Math.min(ALL_ANSWERED_DELAY_MS, Math.max(0, remainingTime));
-		await context.setAlarm(Date.now() + delay);
+	// Auto-advance to reveal once everyone still connected has answered (after a short delay)
+	if (state.answers.length === state.players.length || allOnlineAnswered(state, online)) {
+		await scheduleEarlyReveal(context, state);
+	}
+}
+
+async function scheduleEarlyReveal(context: HandlerContext, state: GameState): Promise<void> {
+	const elapsed = Date.now() - state.questionStartTime;
+	const remainingTime = timeLimitOf(state) - elapsed;
+	const delay = Math.min(ALL_ANSWERED_DELAY_MS, Math.max(0, remainingTime));
+	await context.setAlarm(Date.now() + delay);
+}
+
+/**
+ * A phone connected again or went away. Updates the host (grey name in the lobby, "online X of N",
+ * the answered total) and closes the question early when the phones still connected have all answered.
+ * `closing` is the socket that is going away, when called from webSocketClose.
+ */
+export async function handlePresenceChange(
+	context: HandlerContext,
+	getFullGameState: () => Promise<GameState | undefined>,
+	closing?: WebSocket,
+): Promise<void> {
+	const state = await getFullGameState();
+	if (!state) return;
+	if (state.phase === 'LOBBY') {
+		broadcastLobbyUpdate(context, state, closing);
+		return;
+	}
+	if (state.phase.startsWith('END')) return;
+	broadcastPresence(context, state, closing);
+	if (state.phase === 'QUESTION:ANSWERING' && allOnlineAnswered(state, onlinePlayerIds(context, closing))) {
+		await scheduleEarlyReveal(context, state);
 	}
 }
 
@@ -347,8 +385,23 @@ export async function handleSendEmoji(
 /**
  * Advance the game state to the reveal phase.
  */
+/**
+ * Keep the game's record in the host's store (for pre-test and post-test reports).
+ * A failure here must never stop the game.
+ */
+async function saveResultRecord(state: GameState, finished: boolean): Promise<void> {
+	if (!state.hostUserId) return;
+	try {
+		const store = exports.UserStoreDurableObject.getByName(`user:${state.hostUserId}`);
+		await store.saveGameResult(buildGameResult(state, state.currentQuestionIndex + 1, finished));
+	} catch (error) {
+		console.error('[results] save failed', error);
+	}
+}
+
 export async function advanceToReveal(context: HandlerContext, state: GameState): Promise<void> {
 	processAnswersAndUpdateScores(state);
+	recordQuestionPicks(state);
 	state.phase = gamePhaseMachine.transition(state.phase, 'ALL_ANSWERED');
 	state.phaseVersion++;
 	state.phaseEnteredAt = Date.now();
@@ -356,6 +409,7 @@ export async function advanceToReveal(context: HandlerContext, state: GameState)
 
 	// Broadcast reveal with appropriate data for each role
 	broadcastReveal(context, state);
+	await saveResultRecord(state, false);
 }
 
 /**
@@ -407,6 +461,7 @@ export async function handleNextState(
 				broadcastGameEnd(context, state, false);
 				// Schedule transition to END_REVEALED after intro animation
 				await context.setAlarm(Date.now() + END_REVEAL_DELAY_MS);
+				await saveResultRecord(state, true);
 			} else {
 				broadcastLeaderboard(context, state);
 			}

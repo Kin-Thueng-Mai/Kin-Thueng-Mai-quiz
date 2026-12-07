@@ -71,9 +71,11 @@ describe('validation.ts', () => {
 			}
 		});
 
-		it('rejects nicknames containing profanity', () => {
-			expect(nicknameSchema.safeParse('fuck').success).toBe(false);
-			expect(nicknameSchema.safeParse('shithead').success).toBe(false);
+		it('accepts real Thai full names, with dot and dash', () => {
+			expect(nicknameSchema.safeParse('สมชาย ใจดี').success).toBe(true);
+			expect(nicknameSchema.safeParse('ณัฐ ณ. อยุธยา').success).toBe(true);
+			expect(nicknameSchema.safeParse('Anne-Marie Dickson').success).toBe(true);
+			expect(nicknameSchema.safeParse('ชื่อ<script>').success).toBe(false);
 		});
 
 		it('accepts clean nicknames that are not false positives', () => {

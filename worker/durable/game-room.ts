@@ -10,7 +10,7 @@ import {
 	QUESTION_MODIFIER_DURATION_MS,
 	QUESTION_READING_MS,
 	QUESTION_TIMEOUT_BUFFER_MS,
-	QUESTION_TIME_LIMIT_MS,
+	timeLimitOf,
 	questionHasModifiers,
 } from '../game';
 import {
@@ -23,9 +23,12 @@ import {
 	broadcastReadingEnd,
 	getAttachment,
 	getReadyCountdownMs,
+	broadcastPresence,
 	handleJoin,
 	handleNextState,
 	handlePlayerConnect,
+	handlePresenceChange,
+	onlinePlayerIds,
 	handleRemovePlayer,
 	handleSendEmoji,
 	handleStartGame,
@@ -35,7 +38,7 @@ import {
 import { sendCurrentStateToHost } from '../game-room/state-sync';
 import { timingSafeEqual } from '../lib/utilities';
 
-import type { GameState, Question } from '@shared/types';
+import type { GameState, Question, TestType } from '@shared/types';
 
 /**
  * GameRoomDurableObject - One instance per game room
@@ -93,7 +96,9 @@ export class GameRoomDurableObject extends DurableObject<Env> {
 				// Re-schedule phase alarm (may have been overwritten by cleanup alarm)
 				await this.reschedulePhaseAlarmIfNeeded(state);
 				sendMessage(server, { type: 'connected', role: 'host' });
-				sendCurrentStateToHost(server, state, this.env);
+				const context = this.getHandlerContext();
+				sendCurrentStateToHost(server, state, this.env, onlinePlayerIds(context));
+				if (state.phase !== 'LOBBY' && !state.phase.startsWith('END')) broadcastPresence(context, state);
 			} else {
 				await this.ctx.storage.deleteAlarm();
 				sendMessage(server, { type: 'error', ...createError(ErrorCode.GAME_NOT_FOUND) });
@@ -165,7 +170,7 @@ export class GameRoomDurableObject extends DurableObject<Env> {
 			// Route message based on type
 			switch (data.type) {
 				case 'join': {
-					await handleJoin(context, ws, attachment, data.nickname, getState);
+					await handleJoin(context, ws, attachment, data.nickname, getState, data.avatar);
 					break;
 				}
 				case 'startGame': {
@@ -198,26 +203,30 @@ export class GameRoomDurableObject extends DurableObject<Env> {
 		}
 	}
 
-	async webSocketClose(_ws: WebSocket, code: number, reason: string, wasClean: boolean): Promise<void> {
+	async webSocketClose(ws: WebSocket, code: number, reason: string, wasClean: boolean): Promise<void> {
 		console.log(`WebSocket closed: code=${code}, reason=${reason}, wasClean=${wasClean}`);
-
-		// Check if all connections are closed, schedule cleanup
-		const sockets = this.ctx.getWebSockets();
-		if (sockets.length === 0) {
-			// Schedule cleanup alarm
-			await this.ctx.storage.setAlarm(Date.now() + CLEANUP_DELAY_MS);
-		}
+		await this.onSocketGone(ws);
 	}
 
-	async webSocketError(_ws: WebSocket, error: unknown): Promise<void> {
+	async webSocketError(ws: WebSocket, error: unknown): Promise<void> {
 		console.error('WebSocket error:', error);
+		await this.onSocketGone(ws);
+	}
 
-		// Check if all connections are closed, schedule cleanup
-		const sockets = this.ctx.getWebSockets();
-		if (sockets.length === 0) {
-			// Schedule cleanup alarm
+	/** A phone or the host went away: update the host's online view, or schedule cleanup when nobody is left. */
+	private async onSocketGone(ws: WebSocket): Promise<void> {
+		// Cleanup rule unchanged from before: only when the runtime lists no sockets at all.
+		if (this.ctx.getWebSockets().length === 0) {
 			await this.ctx.storage.setAlarm(Date.now() + CLEANUP_DELAY_MS);
+			return;
 		}
+		const remaining = this.ctx.getWebSockets().filter((socket) => socket !== ws);
+		const attachment = getAttachment(ws);
+		if (attachment?.role !== 'player' || !attachment.playerId) return;
+		// The same player may still have another tab open; then nothing changed for the host.
+		const stillOnline = remaining.some((socket) => getAttachment(socket)?.playerId === attachment.playerId);
+		if (stillOnline) return;
+		await handlePresenceChange(this.getHandlerContext(), this.getFullGameState.bind(this), ws);
 	}
 
 	/**
@@ -271,7 +280,7 @@ export class GameRoomDurableObject extends DurableObject<Env> {
 			await this.ctx.storage.put('game_state', state);
 			broadcastReadingEnd(context, state);
 			// Schedule server-side question timeout
-			await this.ctx.storage.setAlarm(state.questionStartTime + QUESTION_TIME_LIMIT_MS + QUESTION_TIMEOUT_BUFFER_MS);
+			await this.ctx.storage.setAlarm(state.questionStartTime + timeLimitOf(state) + QUESTION_TIMEOUT_BUFFER_MS);
 			return;
 		}
 
@@ -324,7 +333,7 @@ export class GameRoomDurableObject extends DurableObject<Env> {
 				break;
 			}
 			case 'QUESTION:ANSWERING': {
-				const timeout = state.questionStartTime + QUESTION_TIME_LIMIT_MS + QUESTION_TIMEOUT_BUFFER_MS;
+				const timeout = state.questionStartTime + timeLimitOf(state) + QUESTION_TIMEOUT_BUFFER_MS;
 				await this.ctx.storage.setAlarm(Math.max(now, timeout));
 				break;
 			}
@@ -349,11 +358,15 @@ export class GameRoomDurableObject extends DurableObject<Env> {
 	 * @param gameId - The unique game ID (adjective-color-animal format)
 	 * @param questions - The quiz questions
 	 */
-	async createGame(gameId: string, questions: Question[]): Promise<GameState | { error: string }> {
+	async createGame(
+		gameId: string,
+		questions: Question[],
+		options: { timeLimitMs?: number; hostUserId?: string; quizTitle?: string; testType?: TestType } = {},
+	): Promise<GameState | { error: string }> {
 		// Check if game already exists
 		const existingState = await this.getFullGameState();
 		if (existingState) {
-			return { error: 'Game already exists in this room' };
+			return { error: 'CODE_TAKEN' };
 		}
 
 		if (questions.length === 0) {
@@ -374,6 +387,11 @@ export class GameRoomDurableObject extends DurableObject<Env> {
 			phaseEnteredAt: Date.now(),
 			answers: [],
 			hostSecret: crypto.randomUUID(),
+			timeLimitMs: options.timeLimitMs,
+			hostUserId: options.hostUserId,
+			quizTitle: options.quizTitle,
+			testType: options.testType,
+			createdAt: Date.now(),
 		};
 
 		await this.ctx.storage.put('game_state', newGame);

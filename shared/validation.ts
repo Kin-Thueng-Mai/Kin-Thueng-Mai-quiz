@@ -1,19 +1,19 @@
 import { z } from 'zod';
 
 import { ERROR_CODE_VALUES } from './errors';
-import { containsProfanity } from './profanity';
 import { EMOJI_REACTIONS } from './types';
 
 // ============ Validation Constants ============
 export const LIMITS = {
 	NICKNAME_MIN: 1,
-	NICKNAME_MAX: 20,
+	NICKNAME_MAX: 60,
 	QUIZ_TITLE_MIN: 1,
 	QUIZ_TITLE_MAX: 100,
 	QUESTION_TEXT_MIN: 1,
-	QUESTION_TEXT_MAX: 120,
+	QUESTION_TEXT_MAX: 200,
 	OPTION_TEXT_MIN: 1,
-	OPTION_TEXT_MAX: 75,
+	OPTION_TEXT_MAX: 100,
+	EXPLANATION_MAX: 300,
 	OPTIONS_MIN: 2,
 	OPTIONS_MAX: 4,
 	QUESTIONS_MIN: 1,
@@ -35,10 +35,10 @@ export const LIMITS = {
 export const nicknameSchema = z
 	.string()
 	.trim()
-	.min(LIMITS.NICKNAME_MIN, 'Nickname is required')
-	.max(LIMITS.NICKNAME_MAX, `Nickname must be at most ${LIMITS.NICKNAME_MAX} characters`)
-	.regex(/^[a-zA-Z0-9\s_-]+$/, 'Nickname can only contain letters, numbers, spaces, underscores and hyphens')
-	.refine((value) => !containsProfanity(value), 'Nickname contains inappropriate language');
+	.min(LIMITS.NICKNAME_MIN, 'กรอกชื่อ-นามสกุล')
+	.max(LIMITS.NICKNAME_MAX, `ชื่อ-นามสกุลยาวได้ไม่เกิน ${LIMITS.NICKNAME_MAX} ตัวอักษร`)
+	// Real full names: letters, spaces, dot, dash (no profanity filter, it can block real surnames)
+	.regex(/^[\p{L}\p{M}\p{N}\s._-]+$/u, 'ชื่อใช้ได้เฉพาะตัวอักษร ตัวเลข เว้นวรรค จุด และขีด');
 
 /**
  * Quiz title validation
@@ -66,6 +66,15 @@ const optionTextSchema = z
 	.trim()
 	.min(LIMITS.OPTION_TEXT_MIN, 'Option text is required')
 	.max(LIMITS.OPTION_TEXT_MAX, `Option must be at most ${LIMITS.OPTION_TEXT_MAX} characters`);
+
+/**
+ * Explanation shown after the answer is revealed (the "learn" part of each question)
+ */
+const explanationSchema = z
+	.string()
+	.trim()
+	.max(LIMITS.EXPLANATION_MAX, `Explanation must be at most ${LIMITS.EXPLANATION_MAX} characters`)
+	.optional();
 
 /**
  * Option object schema for form input (useFieldArray requires objects)
@@ -115,6 +124,7 @@ const questionSchema = z.object({
 	correctAnswerIndex: z.number().int().min(0),
 	isDoublePoints: z.boolean().optional(),
 	backgroundImage: z.string().optional(),
+	explanation: explanationSchema,
 });
 
 /**
@@ -129,6 +139,7 @@ const questionFormSchema = z.object({
 	correctAnswerIndex: z.string().min(1, 'A correct answer must be selected'),
 	isDoublePoints: z.boolean().optional(),
 	backgroundImage: z.string().optional(),
+	explanation: explanationSchema,
 });
 
 /**
@@ -165,8 +176,21 @@ export const aiGenerateRequestSchema = z.object({
 /**
  * Create game request schema
  */
+/** Room code people type to join: digits or English letters, 3-12 long. */
+const roomCodeSchema = z
+	.string()
+	.trim()
+	.toLowerCase()
+	.regex(/^[a-z0-9]{3,12}$/, 'รหัสห้องใช้ตัวเลขหรืออักษรอังกฤษ 3-12 ตัว');
+
 export const createGameRequestSchema = z.object({
 	quizId: z.string().optional(),
+	/** Room code chosen by the host; a short number is made when left out. */
+	code: roomCodeSchema.optional(),
+	/** Seconds to answer each question. */
+	timeLimitSec: z.number().int().min(5).max(120).optional(),
+	/** What the game is for, so results can be compared later. */
+	testType: z.enum(['pre', 'post', 'practice']).optional(),
 });
 
 /**
@@ -231,9 +255,13 @@ const wsConnectPlayerSchema = z.object({
 // The 'role' field differentiates between host and player
 const wsConnectSchema = z.union([wsConnectHostSchema, wsConnectPlayerSchema]);
 
+/** Food picture id; unknown ids fall back to a default picture on screen */
+const avatarSchema = z.string().regex(/^[a-zA-Z]{1,24}$/);
+
 const wsJoinSchema = z.object({
 	type: z.literal('join'),
 	nickname: nicknameSchema,
+	avatar: avatarSchema.optional(),
 });
 
 const wsSubmitAnswerSchema = z.object({
@@ -289,11 +317,15 @@ const wsErrorSchema = z.object({
 const playerInfoSchema = z.object({
 	id: z.string(),
 	name: z.string(),
+	avatar: z.string().optional(),
+	offline: z.boolean().optional(),
 });
 
 const wsLobbyUpdateSchema = z.object({
 	type: z.literal('lobbyUpdate'),
 	players: z.array(playerInfoSchema),
+	playerCount: z.number().int().nonnegative().optional(),
+	onlineCount: z.number().int().nonnegative().optional(),
 	pin: z.string(),
 	gameId: z.string(),
 	phaseVersion: z.number(),
@@ -347,6 +379,12 @@ const wsPlayerAnsweredSchema = z.object({
 	totalPlayers: z.number(),
 });
 
+const wsPresenceSchema = z.object({
+	type: z.literal('presence'),
+	onlineCount: z.number().int().nonnegative(),
+	activePlayers: z.number().int().nonnegative(),
+});
+
 const wsRevealSchema = z.object({
 	type: z.literal('reveal'),
 	correctAnswerIndex: z.number(),
@@ -359,6 +397,7 @@ const wsRevealSchema = z.object({
 		.optional(),
 	answerCounts: z.array(z.number()),
 	questionText: z.string(),
+	explanation: z.string().optional(),
 	options: z.array(z.string()),
 	phaseVersion: z.number(),
 });
@@ -366,6 +405,7 @@ const wsRevealSchema = z.object({
 const leaderboardEntrySchema = z.object({
 	id: z.string(),
 	name: z.string(),
+	avatar: z.string().optional(),
 	score: z.number(),
 	rank: z.number(),
 });
@@ -410,6 +450,7 @@ export const wsServerMessageSchema = z.union([
 	wsReadingEndSchema,
 	wsAnswerReceivedSchema,
 	wsPlayerAnsweredSchema,
+	wsPresenceSchema,
 	wsRevealSchema,
 	wsLeaderboardSchema,
 	wsGameEndSchema,

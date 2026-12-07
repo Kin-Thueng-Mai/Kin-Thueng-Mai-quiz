@@ -56,7 +56,7 @@ describe('errors.ts', () => {
 		it('creates error with code and default message', () => {
 			const error = createError(ErrorCode.GAME_NOT_FOUND);
 			expect(error.code).toBe('GAME_NOT_FOUND');
-			expect(error.message).toBe('Game not found');
+			expect(error.message).toBe('ไม่พบเกมนี้');
 		});
 
 		it('creates error with custom message', () => {
@@ -97,7 +97,7 @@ describe('errors.ts', () => {
 		it('works with player action errors', () => {
 			const error = createError(ErrorCode.TIME_EXPIRED);
 			expect(error.code).toBe('TIME_EXPIRED');
-			expect(error.message).toBe('Time is up');
+			expect(error.message).toBe('หมดเวลา');
 		});
 	});
 });

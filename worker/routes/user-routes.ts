@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 
 import { quizRoutes, gameRoutes, imageRoutes, syncRoutes, versionRoutes } from '.';
+import { resultRoutes } from './result-routes';
 
 /**
  * Compose all API routes with RPC-compatible type inference.
@@ -11,7 +12,8 @@ const apiRoutes = new Hono<{ Bindings: never }>()
 	.route('', gameRoutes)
 	.route('', imageRoutes)
 	.route('', syncRoutes)
-	.route('', versionRoutes);
+	.route('', versionRoutes)
+	.route('', resultRoutes);
 
 /** @public */
 export type ApiRoutes = typeof apiRoutes;

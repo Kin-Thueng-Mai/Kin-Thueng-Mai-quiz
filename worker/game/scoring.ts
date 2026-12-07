@@ -1,6 +1,6 @@
 import { QUESTION_TIME_LIMIT_MS } from './constants';
 
-import type { Answer, GameState, Player } from '@shared/types';
+import type { Answer, GameResult, GameState, Player } from '@shared/types';
 
 /**
  * Score calculation result for a single answer.
@@ -20,7 +20,12 @@ export interface ScoreResult {
  * @returns Score result with correctness and points earned
  * @internal Exported for testing only.
  */
-export function calculateAnswerScore(answer: Answer, correctAnswerIndex: number, isDoublePoints: boolean = false): ScoreResult {
+export function calculateAnswerScore(
+	answer: Answer,
+	correctAnswerIndex: number,
+	isDoublePoints: boolean = false,
+	timeLimitMs: number = QUESTION_TIME_LIMIT_MS,
+): ScoreResult {
 	const isCorrect = correctAnswerIndex === answer.answerIndex;
 
 	if (!isCorrect) {
@@ -28,8 +33,9 @@ export function calculateAnswerScore(answer: Answer, correctAnswerIndex: number,
 	}
 
 	const pointMultiplier = isDoublePoints ? 2 : 1;
-	const timeFactor = 1 - answer.time / (QUESTION_TIME_LIMIT_MS * 2);
-	const score = Math.floor(1000 * timeFactor * pointMultiplier);
+	const timeFactor = 1 - answer.time / (timeLimitMs * 2);
+	// Round first, then multiply, so a double-points answer is exactly twice the normal score
+	const score = Math.floor(1000 * timeFactor) * pointMultiplier;
 
 	return { isCorrect: true, score };
 }
@@ -49,7 +55,7 @@ export function processAnswersAndUpdateScores(state: GameState): void {
 
 		const player = state.players.find((p: Player) => p.id === answer.playerId);
 		if (player) {
-			const result = calculateAnswerScore(answer, currentQuestion.correctAnswerIndex, currentQuestion.isDoublePoints);
+			const result = calculateAnswerScore(answer, currentQuestion.correctAnswerIndex, currentQuestion.isDoublePoints, state.timeLimitMs);
 			player.score += result.score;
 			answer.isCorrect = result.isCorrect;
 			answer.score = result.score;
@@ -63,8 +69,56 @@ export function processAnswersAndUpdateScores(state: GameState): void {
  * @param players - The players array from game state
  * @returns Sorted leaderboard with rank information
  */
-export function buildLeaderboard(players: Player[]): { id: string; name: string; score: number; rank: number }[] {
+export function buildLeaderboard(players: Player[]): { id: string; name: string; avatar?: string; score: number; rank: number }[] {
 	return [...players]
 		.toSorted((a, b) => b.score - a.score)
-		.map((p, index) => ({ id: p.id, name: p.name, score: p.score, rank: index + 1 }));
+		.map((p, index) => ({ id: p.id, name: p.name, avatar: p.avatar, score: p.score, rank: index + 1 }));
+}
+
+/**
+ * Note which option each player picked for the current question (null when they did not answer).
+ * Safe to call more than once for the same question.
+ */
+export function recordQuestionPicks(state: GameState): void {
+	const questionIndex = state.currentQuestionIndex;
+	for (const player of state.players) {
+		const picks = player.picks ?? [];
+		const answer = state.answers.find((a) => a.playerId === player.id);
+		// eslint-disable-next-line unicorn/no-null -- picks are stored as JSON, where a missing answer is null
+		picks[questionIndex] = answer ? answer.answerIndex : null;
+		player.picks = picks;
+	}
+}
+
+/**
+ * Build the saved record of a game from its state.
+ * `questionsDone` counts the questions revealed so far.
+ */
+export function buildGameResult(state: GameState, questionsDone: number, finished: boolean): GameResult {
+	const createdAt = state.createdAt ?? Date.now();
+	const questions = state.questions.slice(0, questionsDone);
+	return {
+		id: `${state.id}-${createdAt}`,
+		roomCode: state.id,
+		quizTitle: state.quizTitle ?? 'ชุดคำถาม',
+		testType: state.testType ?? 'practice',
+		createdAt,
+		updatedAt: Date.now(),
+		finished,
+		questionsDone,
+		questions: questions.map((q) => ({ text: q.text, options: q.options, correctAnswerIndex: q.correctAnswerIndex })),
+		players: state.players
+			.map((player) => {
+				// eslint-disable-next-line unicorn/no-null -- picks are stored as JSON, where a missing answer is null
+				const picks = Array.from({ length: questionsDone }, (_, index) => player.picks?.[index] ?? null);
+				return {
+					name: player.name,
+					score: player.score,
+					correct: picks.filter((pick, index) => pick !== null && pick === questions[index].correctAnswerIndex).length,
+					answered: picks.filter((pick) => pick !== null).length,
+					picks,
+				};
+			})
+			.toSorted((a, b) => b.correct - a.correct || b.score - a.score),
+	};
 }

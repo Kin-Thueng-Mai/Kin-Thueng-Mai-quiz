@@ -21,14 +21,20 @@ export interface Question {
 	correctAnswerIndex: number;
 	isDoublePoints?: boolean;
 	backgroundImage?: string;
+	/** Short "why" shown to everyone after the answer is revealed */
+	explanation?: string;
 }
 export interface Player {
 	id: string;
 	name: string;
 	score: number;
 	answered: boolean;
+	/** Food picture id (shared/avatars.ts) */
+	avatar?: string;
 	/** Secure token for session reconnection - never shared with other players */
 	token?: string;
+	/** Option picked for each question (null = no answer), kept for the results record */
+	picks?: (number | null)[];
 }
 export interface Answer {
 	playerId: string;
@@ -77,7 +83,44 @@ export interface GameState {
 	phaseEnteredAt: number;
 	answers: Answer[];
 	hostSecret?: string;
+	/** Answering time per question, picked by the host. */
+	timeLimitMs?: number;
+	/** Who opened the room: their results record is kept in this user's store. */
+	hostUserId?: string;
+	quizTitle?: string;
+	testType?: TestType;
+	createdAt?: number;
 }
+
+/** Kind of test a game is used for. */
+export type TestType = 'pre' | 'post' | 'practice';
+
+/** One player's line in a saved result. */
+export interface GameResultPlayer {
+	name: string;
+	score: number;
+	correct: number;
+	answered: number;
+	picks: (number | null)[];
+}
+
+/** Saved record of one game, for pre-test and post-test reports. */
+export interface GameResult {
+	id: string;
+	roomCode: string;
+	quizTitle: string;
+	testType: TestType;
+	createdAt: number;
+	updatedAt: number;
+	finished: boolean;
+	/** Questions revealed so far. */
+	questionsDone: number;
+	questions: { text: string; options: string[]; correctAnswerIndex: number }[];
+	players: GameResultPlayer[];
+}
+
+/** Short line for the results list. */
+export type GameResultSummary = Omit<GameResult, 'questions' | 'players'> & { playerCount: number; averageCorrect: number };
 export interface Quiz {
 	id: string;
 	title: string;
@@ -97,7 +140,7 @@ export const EMOJI_REACTIONS: EmojiReaction[] = ['❤️', '😂', '🤔', '🎉
 export type ClientMessage =
 	| { type: 'connect'; role: 'host'; gameId: string; hostSecret: string }
 	| { type: 'connect'; role: 'player'; gameId: string; playerId?: string; playerToken?: string; nickname?: string }
-	| { type: 'join'; nickname: string }
+	| { type: 'join'; nickname: string; avatar?: string }
 	| { type: 'startGame' }
 	| { type: 'submitAnswer'; answerIndex: number }
 	| { type: 'nextState'; phaseVersion: number }
@@ -108,7 +151,18 @@ export type ClientMessage =
 export type ServerMessage =
 	| { type: 'connected'; role: ClientRole; playerId?: string; playerToken?: string }
 	| { type: 'error'; code: ErrorCodeType; message: string }
-	| { type: 'lobbyUpdate'; players: { id: string; name: string }[]; pin: string; gameId: string; phaseVersion: number }
+	| {
+			type: 'lobbyUpdate';
+			/** offline: the phone has no open connection right now (closed the page or lost signal) */
+			players: { id: string; name: string; avatar?: string; offline?: boolean }[];
+			/** Players in the room; phones get only this number (players is empty for them) */
+			playerCount?: number;
+			/** Players with an open connection; host only */
+			onlineCount?: number;
+			pin: string;
+			gameId: string;
+			phaseVersion: number;
+	  }
 	| { type: 'getReady'; countdownMs: number; totalQuestions: number; preloadBackgroundImage?: string; phaseVersion: number }
 	| {
 			type: 'questionModifier';
@@ -132,28 +186,32 @@ export type ServerMessage =
 	  }
 	| { type: 'readingEnd'; timeLimitMs: number; phaseVersion: number }
 	| { type: 'answerReceived'; answerIndex: number }
+	/** totalPlayers counts players still in play: online now, or already answered this question */
 	| { type: 'playerAnswered'; playerId: string; answeredCount: number; totalPlayers: number }
+	/** Host only: someone dropped or came back during the game */
+	| { type: 'presence'; onlineCount: number; activePlayers: number }
 	| {
 			type: 'reveal';
 			correctAnswerIndex: number;
 			playerResult?: { isCorrect: boolean; score: number; answerIndex: number };
 			answerCounts: number[]; // count per option for host display
 			questionText: string;
+			explanation?: string;
 			options: string[];
 			phaseVersion: number;
 	  }
 	| {
 			type: 'leaderboard';
-			leaderboard: { id: string; name: string; score: number; rank: number }[];
+			leaderboard: { id: string; name: string; avatar?: string; score: number; rank: number }[];
 			isLastQuestion: boolean;
 			phaseVersion: number;
 	  }
 	| {
 			type: 'gameEnd';
-			finalLeaderboard: { id: string; name: string; score: number; rank: number }[];
+			finalLeaderboard: { id: string; name: string; avatar?: string; score: number; rank: number }[];
 			revealed: boolean;
 			phaseVersion: number;
 	  }
-	| { type: 'playerJoined'; player: { id: string; name: string } }
+	| { type: 'playerJoined'; player: { id: string; name: string; avatar?: string } }
 	| { type: 'kicked'; reason: string }
 	| { type: 'emojiReceived'; emoji: EmojiReaction; playerId: string };

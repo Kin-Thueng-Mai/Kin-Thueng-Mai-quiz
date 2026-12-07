@@ -25,17 +25,3 @@ export const DEFAULT_BACKGROUND_IMAGES: BackgroundImage[] = [
 		path: '/images/tech.jpg',
 	},
 ];
-
-/**
- * Get a background image by its ID
- */
-function getBackgroundImageById(id: string): BackgroundImage | undefined {
-	return DEFAULT_BACKGROUND_IMAGES.find((img) => img.id === id);
-}
-
-/**
- * Get the path for a background image by ID
- */
-export function getBackgroundImagePath(id: string): string | undefined {
-	return getBackgroundImageById(id)?.path;
-}

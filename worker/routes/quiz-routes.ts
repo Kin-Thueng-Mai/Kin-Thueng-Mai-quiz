@@ -29,7 +29,7 @@ export const quizRoutes = new Hono<{ Bindings: never }>()
 	// Get predefined quizzes (no auth required)
 	.get('/api/quizzes', (c) => {
 		return c.json({ success: true, data: PREDEFINED_QUIZZES } satisfies ApiResponse<Quiz[]>, 200, {
-			'Cache-Control': 'public, max-age=3600',
+			'Cache-Control': 'public, max-age=300',
 		});
 	})
 

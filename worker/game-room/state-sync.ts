@@ -1,10 +1,11 @@
 import {
 	QUESTION_READING_MS,
-	QUESTION_TIME_LIMIT_MS,
+	timeLimitOf,
 	buildGameEndMessage,
 	buildGetReadyMessage,
 	buildLeaderboardMessage,
 	buildLobbyMessage,
+	buildPlayerLobbyMessage,
 	buildQuestionMessage,
 	buildQuestionModifierMessage,
 	buildReadingEndMessage,
@@ -17,10 +18,10 @@ import type { GameState } from '@shared/types';
 /**
  * Send the current game state to a host WebSocket connection.
  */
-export function sendCurrentStateToHost(ws: WebSocket, state: GameState, environment: Env): void {
+export function sendCurrentStateToHost(ws: WebSocket, state: GameState, environment: Env, online?: ReadonlySet<string>): void {
 	switch (state.phase) {
 		case 'LOBBY': {
-			sendMessage(ws, buildLobbyMessage(state));
+			sendMessage(ws, buildLobbyMessage(state, online));
 			break;
 		}
 		case 'GET_READY': {
@@ -41,7 +42,7 @@ export function sendCurrentStateToHost(ws: WebSocket, state: GameState, environm
 		case 'QUESTION:ANSWERING': {
 			// Answering period active — skip reading, send remaining answer time
 			sendMessage(ws, buildQuestionMessage(state, 0));
-			const remainingMs = Math.max(0, QUESTION_TIME_LIMIT_MS - (Date.now() - state.questionStartTime));
+			const remainingMs = Math.max(0, timeLimitOf(state) - (Date.now() - state.questionStartTime));
 			sendMessage(ws, buildReadingEndMessage(state, remainingMs));
 			break;
 		}
@@ -74,7 +75,7 @@ export function sendCurrentStateToHost(ws: WebSocket, state: GameState, environm
 export function sendCurrentStateToPlayer(ws: WebSocket, state: GameState, playerId: string, environment: Env): void {
 	switch (state.phase) {
 		case 'LOBBY': {
-			sendMessage(ws, buildLobbyMessage(state));
+			sendMessage(ws, buildPlayerLobbyMessage(state));
 			break;
 		}
 		case 'GET_READY': {
@@ -95,7 +96,7 @@ export function sendCurrentStateToPlayer(ws: WebSocket, state: GameState, player
 		case 'QUESTION:ANSWERING': {
 			// Answering period active — skip reading, send remaining answer time
 			sendMessage(ws, buildQuestionMessage(state, 0));
-			const remainingMs = Math.max(0, QUESTION_TIME_LIMIT_MS - (Date.now() - state.questionStartTime));
+			const remainingMs = Math.max(0, timeLimitOf(state) - (Date.now() - state.questionStartTime));
 			sendMessage(ws, buildReadingEndMessage(state, remainingMs));
 			// Check if player already answered
 			const existingAnswer = state.answers.find((a) => a.playerId === playerId);

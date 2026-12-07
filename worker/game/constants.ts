@@ -1,5 +1,10 @@
 /** Time limit for answering each question */
-export const QUESTION_TIME_LIMIT_MS = 20_000;
+export const QUESTION_TIME_LIMIT_MS = 30_000;
+
+/** The answering time for this game: the host's pick, or the default. */
+export function timeLimitOf(state: { timeLimitMs?: number }): number {
+	return state.timeLimitMs ?? QUESTION_TIME_LIMIT_MS;
+}
 
 /** Safety buffer added to the question time limit for the server-side timeout alarm.
  * Ensures the host's visual countdown reaches 0 before the server advances to reveal. */
@@ -9,7 +14,7 @@ export const QUESTION_TIMEOUT_BUFFER_MS = 500;
 export const ALL_ANSWERED_DELAY_MS = 1500;
 
 /** Duration for the reading countdown before answer options are revealed */
-export const QUESTION_READING_MS = 4000;
+export const QUESTION_READING_MS = 5000;
 
 /** Duration for QUESTION_MODIFIER phase animation */
 export const QUESTION_MODIFIER_DURATION_MS = 2500;
@@ -21,4 +26,4 @@ export const CLEANUP_DELAY_MS = 5 * 60 * 1000;
 export const END_REVEAL_DELAY_MS = 3000;
 
 /** Maximum number of players per game */
-export const MAX_PLAYERS = 100;
+export const MAX_PLAYERS = 400;

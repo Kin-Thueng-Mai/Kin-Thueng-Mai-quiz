@@ -1,15 +1,38 @@
-import { QUESTION_READING_MS, QUESTION_TIME_LIMIT_MS } from './constants';
+import { QUESTION_READING_MS, timeLimitOf } from './constants';
 import { buildLeaderboard } from './scoring';
 
 import type { GameState, QuestionModifier, ServerMessage } from '@shared/types';
 
 /**
  * Build a lobby update message with current players.
+ * With `online` (ids that have an open socket), players without one are marked offline for the host.
  */
-export function buildLobbyMessage(state: GameState): ServerMessage {
+export function buildLobbyMessage(state: GameState, online?: ReadonlySet<string>): ServerMessage {
 	return {
 		type: 'lobbyUpdate',
-		players: state.players.map((p) => ({ id: p.id, name: p.name })),
+		players: state.players.map((p) => ({
+			id: p.id,
+			name: p.name,
+			avatar: p.avatar,
+			...(online && !online.has(p.id) ? { offline: true } : {}),
+		})),
+		playerCount: state.players.length,
+		...(online ? { onlineCount: state.players.filter((p) => online.has(p.id)).length } : {}),
+		pin: state.pin,
+		gameId: state.id,
+		phaseVersion: state.phaseVersion,
+	};
+}
+
+/**
+ * Lobby update for phones: only the head count. Sending every name to every phone on each join
+ * grows with the cube of the room size (400 joins would push about 1 GB).
+ */
+export function buildPlayerLobbyMessage(state: GameState): ServerMessage {
+	return {
+		type: 'lobbyUpdate',
+		players: [],
+		playerCount: state.players.length,
 		pin: state.pin,
 		gameId: state.id,
 		phaseVersion: state.phaseVersion,
@@ -71,7 +94,7 @@ export function buildQuestionMessage(state: GameState, readingDurationMs: number
 		totalQuestions: state.questions.length,
 		questionText: question.text,
 		options: question.options,
-		timeLimitMs: QUESTION_TIME_LIMIT_MS,
+		timeLimitMs: timeLimitOf(state),
 		readingDurationMs,
 		isDoublePoints: question.isDoublePoints,
 		backgroundImage: question.backgroundImage,
@@ -84,10 +107,10 @@ export function buildQuestionMessage(state: GameState, readingDurationMs: number
  * Build a reading end message for when the reading period ends and the answering period begins.
  *
  * @param state - Current game state
- * @param remainingTimeLimitMs - Remaining time for the answering period. Use QUESTION_TIME_LIMIT_MS for fresh transitions,
+ * @param remainingTimeLimitMs - Remaining time for the answering period. Use the full game time limit for fresh transitions,
  *                                or a computed value for reconnections during answering.
  */
-export function buildReadingEndMessage(state: GameState, remainingTimeLimitMs: number = QUESTION_TIME_LIMIT_MS): ServerMessage {
+export function buildReadingEndMessage(state: GameState, remainingTimeLimitMs: number = timeLimitOf(state)): ServerMessage {
 	return {
 		type: 'readingEnd',
 		timeLimitMs: remainingTimeLimitMs,
@@ -130,6 +153,7 @@ export function buildRevealMessage(state: GameState, playerId?: string): ServerM
 			: undefined,
 		answerCounts,
 		questionText: question.text,
+		explanation: question.explanation,
 		options: question.options,
 		phaseVersion: state.phaseVersion,
 	};

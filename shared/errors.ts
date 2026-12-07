@@ -58,13 +58,13 @@ export const ERROR_CODE_VALUES = getErrorCodeValuesArray();
  * These are for display purposes only - always match on the code, not the message.
  */
 const ErrorMessages: Record<ErrorCodeType, string> = {
-	[ErrorCode.GAME_NOT_FOUND]: 'Game not found',
-	[ErrorCode.GAME_ALREADY_STARTED]: 'Game has already started',
-	[ErrorCode.GAME_NOT_IN_LOBBY]: 'Cannot join - game not in lobby',
+	[ErrorCode.GAME_NOT_FOUND]: 'ไม่พบเกมนี้',
+	[ErrorCode.GAME_ALREADY_STARTED]: 'เกมเริ่มไปแล้ว',
+	[ErrorCode.GAME_NOT_IN_LOBBY]: 'เข้าร่วมไม่ได้ เกมเริ่มไปแล้ว',
 	[ErrorCode.INVALID_STATE_TRANSITION]: 'Invalid state transition',
 	[ErrorCode.STALE_STATE_TRANSITION]: 'State already changed — ignoring duplicate advance',
 
-	[ErrorCode.INVALID_SESSION_TOKEN]: 'Your session could not be restored',
+	[ErrorCode.INVALID_SESSION_TOKEN]: 'กลับเข้าเกมเดิมไม่ได้',
 	[ErrorCode.HOST_ALREADY_AUTHENTICATED]: 'Host already authenticated',
 	[ErrorCode.NOT_AUTHENTICATED]: 'Not authenticated. Send connect message first.',
 	[ErrorCode.HOST_ENDPOINT_REQUIRED]: 'Hosts must use the host WebSocket endpoint',
@@ -76,19 +76,19 @@ const ErrorMessages: Record<ErrorCodeType, string> = {
 	[ErrorCode.ONLY_PLAYERS_CAN_ANSWER]: 'Only players can submit answers',
 	[ErrorCode.ONLY_PLAYERS_CAN_SEND_EMOJI]: 'Only players can send emojis',
 
-	[ErrorCode.GAME_FULL]: 'Game is full',
-	[ErrorCode.ALREADY_JOINED]: 'Already joined',
-	[ErrorCode.NICKNAME_TAKEN]: 'Nickname already taken',
-	[ErrorCode.NICKNAME_INAPPROPRIATE]: 'Nickname contains inappropriate language',
-	[ErrorCode.PLAYER_NOT_FOUND]: 'Player not found',
-	[ErrorCode.ALREADY_ANSWERED]: 'Already answered',
-	[ErrorCode.TIME_EXPIRED]: 'Time is up',
+	[ErrorCode.GAME_FULL]: 'ห้องเต็มแล้ว',
+	[ErrorCode.ALREADY_JOINED]: 'เข้าร่วมแล้ว',
+	[ErrorCode.NICKNAME_TAKEN]: 'ชื่อนี้อยู่ในห้องแล้ว ถ้าเป็นคนละคน ใส่ชื่อเล่นต่อท้าย',
+	[ErrorCode.NICKNAME_INAPPROPRIATE]: 'ชื่อนี้ใช้ไม่ได้',
+	[ErrorCode.PLAYER_NOT_FOUND]: 'ไม่พบผู้เล่น',
+	[ErrorCode.ALREADY_ANSWERED]: 'ตอบไปแล้ว',
+	[ErrorCode.TIME_EXPIRED]: 'หมดเวลา',
 	[ErrorCode.INVALID_ANSWER_INDEX]: 'Invalid answer index',
 	[ErrorCode.NOT_IN_QUESTION_PHASE]: 'Not in question phase',
 
 	[ErrorCode.UNKNOWN_MESSAGE_TYPE]: 'Unknown message type',
 	[ErrorCode.INVALID_MESSAGE_FORMAT]: 'Invalid message format',
-	[ErrorCode.VALIDATION_ERROR]: 'Validation error',
+	[ErrorCode.VALIDATION_ERROR]: 'ข้อมูลไม่ถูกต้อง',
 };
 
 /**
