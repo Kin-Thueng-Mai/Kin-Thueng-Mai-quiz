@@ -2,7 +2,7 @@ import { Button } from '@/components/button';
 import { Input } from '@/components/input';
 import { Label } from '@/components/label';
 
-import { Popover, PopoverContent, PopoverTrigger } from './popover';
+import { Popover, PopoverContent, PopoverTrigger } from '.';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 

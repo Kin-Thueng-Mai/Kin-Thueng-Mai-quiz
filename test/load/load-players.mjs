@@ -18,6 +18,9 @@
  *   --retry <n>         reconnect a broken socket up to n times after 2 s, like the app (default 0)
  *   --timeout-min <n>   give up after n minutes (default 10, or 30 with --game)
  */
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+
 import * as devalue from 'devalue';
 
 // "--players 200" becomes { players: '200' }
@@ -333,6 +336,9 @@ async function main() {
 		stats.gameEndRevealed !== PLAYERS ||
 		stats.closedEarly > 0 ||
 		(!arguments_.game && stats.finalLeaderboardSize !== PLAYERS);
+	if (process.env.TEST_REPORT_DIR) {
+		writeFileSync(path.join(process.env.TEST_REPORT_DIR, 'results.json'), JSON.stringify({ ...report, passed: !failed }, undefined, 2));
+	}
 	console.log(failed ? 'LOAD TEST FAILED' : 'LOAD TEST PASSED');
 	process.exit(failed ? 1 : 0);
 }

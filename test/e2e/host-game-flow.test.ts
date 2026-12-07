@@ -1,6 +1,7 @@
 import { test, expect } from 'playwright/test';
 
 import { createGame, WsTestClient } from '../integration/utils/ws-client';
+import { answerButtons, submitPlayerName } from './player-flow';
 
 /**
  * E2E tests for the host game flow.
@@ -22,7 +23,7 @@ test.describe('Host Game Flow E2E', () => {
 			await page.goto(`/host/${game.gameId}`);
 
 			// Should show session expired or access denied message
-			await expect(page.getByText(/session expired|access denied/i)).toBeVisible({ timeout: 10_000 });
+			await expect(page.getByRole('heading', { name: 'หมดเวลาเชื่อมต่อ' })).toBeVisible({ timeout: 10_000 });
 		});
 	});
 
@@ -140,8 +141,7 @@ test.describe('Host Game Flow E2E', () => {
 
 				// Player joins via browser
 				await page.goto(`/play?gameId=${game.gameId}`);
-				await page.getByPlaceholder('Your cool name').fill('BrowserPlayer');
-				await page.getByRole('button', { name: /join/i }).click();
+				await submitPlayerName(page, 'Browser');
 
 				// Wait for player to join
 				await host.waitForMessage('lobbyUpdate', 10_000, (m) => m.players.length === 1);
@@ -151,12 +151,13 @@ test.describe('Host Game Flow E2E', () => {
 				await host.waitForMessage('questionStart', 15_000);
 
 				// Player should see answer buttons
-				const answerButtons = page.locator('button').filter({ has: page.locator('svg') });
-				await expect(answerButtons.first()).toBeVisible({ timeout: 10_000 });
+				const buttons = answerButtons(page);
+				await expect(buttons.first()).toBeVisible({ timeout: 10_000 });
 
-				// Click an answer- should disable buttons
-				await answerButtons.first().click();
-				await expect(answerButtons.first()).toBeDisabled({ timeout: 5000 });
+				// Submitting replaces the buttons with the selected answer.
+				await buttons.first().click();
+				await expect(page.getByRole('heading', { name: 'ส่งแล้ว' })).toBeVisible();
+				await expect(buttons).toHaveCount(0);
 			} finally {
 				host.close();
 			}

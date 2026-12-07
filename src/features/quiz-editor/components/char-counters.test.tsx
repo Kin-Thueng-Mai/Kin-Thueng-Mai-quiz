@@ -78,30 +78,30 @@ describe('TitleCharCount', () => {
 });
 
 describe('QuestionCharCount', () => {
-	it('shows 0/120 when question is empty', () => {
+	it('shows 0/200 when question is empty', () => {
 		render(<TestQuestionCharCount />);
-		expect(screen.getByText('0/120')).toBeInTheDocument();
+		expect(screen.getByText('0/200')).toBeInTheDocument();
 	});
 
 	it('shows correct count when question has content', () => {
 		render(<TestQuestionCharCount questionText="What is the capital of France?" />);
-		expect(screen.getByText('30/120')).toBeInTheDocument();
+		expect(screen.getByText('30/200')).toBeInTheDocument();
 	});
 });
 
 describe('OptionCharCount', () => {
-	it('shows 0/75 when option is empty', () => {
+	it('shows 0/100 when option is empty', () => {
 		render(<TestOptionCharCount />);
-		expect(screen.getByText('0/75')).toBeInTheDocument();
+		expect(screen.getByText('0/100')).toBeInTheDocument();
 	});
 
 	it('shows correct count when option has content', () => {
 		render(<TestOptionCharCount options={[{ value: 'Paris' }, { value: 'London' }]} optionIndex={0} />);
-		expect(screen.getByText('5/75')).toBeInTheDocument();
+		expect(screen.getByText('5/100')).toBeInTheDocument();
 	});
 
 	it('shows correct count for second option', () => {
 		render(<TestOptionCharCount options={[{ value: 'Paris' }, { value: 'London' }]} optionIndex={1} />);
-		expect(screen.getByText('6/75')).toBeInTheDocument();
+		expect(screen.getByText('6/100')).toBeInTheDocument();
 	});
 });

@@ -79,6 +79,7 @@ function EditQuizForm({ quizId }: { quizId: string }) {
 				options: q.options.map((opt) => ({ value: opt })),
 				correctAnswerIndex: String(q.correctAnswerIndex),
 				backgroundImage: q.backgroundImage,
+				explanation: q.explanation ?? '',
 			})),
 		}),
 		[quizData],
@@ -94,7 +95,14 @@ function NewQuizForm() {
 	const defaultData: QuizFormInput = {
 		title: '',
 		questions: [
-			{ text: '', options: [{ value: '' }, { value: '' }], correctAnswerIndex: '0', isDoublePoints: false, backgroundImage: undefined },
+			{
+				text: '',
+				options: [{ value: '' }, { value: '' }],
+				correctAnswerIndex: '0',
+				isDoublePoints: false,
+				backgroundImage: undefined,
+				explanation: '',
+			},
 		],
 	};
 

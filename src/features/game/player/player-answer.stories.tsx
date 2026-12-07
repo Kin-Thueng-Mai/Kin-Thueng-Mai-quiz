@@ -156,10 +156,9 @@ export const FirstSelected: Story = {
 		submittedAnswer: 0,
 	},
 	play: async ({ canvas }) => {
-		const buttons = canvas.getAllByRole('button');
-		for (const button of buttons) {
-			await expect(button).toBeDisabled();
-		}
+		await expect(canvas.getByRole('heading', { name: 'ส่งแล้ว' })).toBeInTheDocument();
+		await expect(canvas.getByText('Option 1')).toBeInTheDocument();
+		await expect(canvas.queryByRole('group', { name: 'ตัวเลือกคำตอบ' })).not.toBeInTheDocument();
 	},
 };
 

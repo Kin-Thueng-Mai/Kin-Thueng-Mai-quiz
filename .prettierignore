@@ -1,3 +1,5 @@
 worker-configuration.d.ts
 AGENTS.md
 .cloudflare
+test-results
+playwright-report

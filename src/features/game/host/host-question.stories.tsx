@@ -87,7 +87,7 @@ export const Default: Story = {
 		});
 
 		await step('Verify answer count is displayed', async () => {
-			await expect(canvas.getByText('0/8 answered')).toBeInTheDocument();
+			await expect(canvas.getByText('ตอบแล้ว จาก 8')).toBeInTheDocument();
 		});
 	},
 };

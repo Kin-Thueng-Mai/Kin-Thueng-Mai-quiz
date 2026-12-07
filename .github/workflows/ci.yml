@@ -177,6 +177,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      - name: Upload unit test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-unit-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 30
+          if-no-files-found: warn
+
   test-react:
     name: React Tests
     needs: setup
@@ -207,6 +216,15 @@ jobs:
 
       - name: Run React tests
         run: bun run test:react
+
+      - name: Upload React test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-react-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 30
+          if-no-files-found: warn
 
   test-storybook:
     name: Storybook Tests
@@ -248,6 +266,15 @@ jobs:
 
       - name: Run Storybook tests
         run: bun run test:storybook --run
+
+      - name: Upload Storybook test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-storybook-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 30
+          if-no-files-found: warn
 
   integration-tests:
     name: Integration Tests
@@ -312,6 +339,15 @@ jobs:
         run: bun run test:integration
         env:
           TEST_BASE_URL: 'http://127.0.0.1:3000'
+
+      - name: Upload integration test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-integration-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 30
+          if-no-files-found: warn
 
       - name: Stop dev server
         if: always()
@@ -390,7 +426,6 @@ jobs:
           exit 1
 
       - name: Run E2E tests
-        id: e2e
         run: |
           xvfb-run --auto-servernum -- bun run test:e2e
         env:
@@ -405,10 +440,9 @@ jobs:
 
       - name: Upload Playwright Test Report
         uses: actions/upload-artifact@v4
-        if: ${{ failure() && steps.e2e.conclusion == 'failure' }}
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-e2e
-          path: |
-            playwright-report/
-            playwright-artifacts/
-          if-no-files-found: error
+          name: playwright-e2e-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 30
+          if-no-files-found: warn

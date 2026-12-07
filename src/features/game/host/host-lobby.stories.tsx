@@ -71,7 +71,7 @@ export const Empty: Story = {
 		),
 	],
 	play: async ({ canvas }) => {
-		const startButton = canvas.getByRole('button', { name: /waiting for players/i });
+		const startButton = canvas.getByRole('button', { name: 'รอผู้เล่น' });
 		await expect(startButton).toBeDisabled();
 	},
 };
@@ -96,7 +96,7 @@ export const OnePlayer: Story = {
 		),
 	],
 	play: async ({ canvas }) => {
-		const startButton = canvas.getByRole('button', { name: /start game/i });
+		const startButton = canvas.getByRole('button', { name: 'เริ่มเกม' });
 		await expect(startButton).toBeEnabled();
 		// We can't easily test onStartGame call here because it's inside the provider created in the decorator
 	},

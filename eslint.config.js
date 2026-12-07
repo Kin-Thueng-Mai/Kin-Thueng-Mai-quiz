@@ -14,7 +14,18 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-	{ ignores: ['dist', 'dev-dist', '.wrangler', '.cloudflare', 'worker-configuration.d.ts', '.storybook'] },
+	{
+		ignores: [
+			'dist',
+			'dev-dist',
+			'.wrangler',
+			'.cloudflare',
+			'worker-configuration.d.ts',
+			'.storybook',
+			'test-results',
+			'playwright-report',
+		],
+	},
 
 	js.configs.recommended,
 

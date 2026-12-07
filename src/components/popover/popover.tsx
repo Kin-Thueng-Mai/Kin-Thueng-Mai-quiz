@@ -41,28 +41,6 @@ interface PopoverContentProperties {
 /** Popover root component. Wraps Base UI Popover primitive. */
 export const Popover = PopoverPrimitive.Root;
 
-/** Anchor point for popover positioning. */
-export function PopoverAnchor({
-	children,
-	className,
-	asChild: _asChild,
-	...properties
-}: {
-	children?: React.ReactNode;
-	className?: string;
-	asChild?: boolean;
-	ref?: React.Ref<HTMLDivElement>;
-}) {
-	// Base UI doesn't have a separate Anchor component.
-	// We wrap children in a div and let the Positioner's anchor prop handle it if needed.
-	// For now, PopoverAnchor renders its children directly.
-	return (
-		<div className={className} {...properties}>
-			{children}
-		</div>
-	);
-}
-
 /** Button that triggers the popover. */
 export const PopoverTrigger = PopoverPrimitive.Trigger;
 

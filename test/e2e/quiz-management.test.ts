@@ -1,82 +1,63 @@
 import { expect, test } from 'playwright/test';
+import { z } from 'zod';
 
 test.describe('Quiz Management', () => {
 	test('full lifecycle: create, edit, and delete quiz', async ({ page }) => {
-		// --- 1. Create Quiz ---
-		await page.goto('/');
-		await page.getByRole('button', { name: /create new/i }).click();
+		// The training dashboard hides custom quizzes, but the editor route remains available.
+		await page.goto('/edit');
+		await expect(page.getByRole('heading', { name: 'สร้างชุดคำถามใหม่' })).toBeVisible();
+		const title = page.getByLabel('ชื่อชุดคำถาม');
+		const questions = page.getByLabel('คำถาม', { exact: true });
+		const firstOptions = page.getByPlaceholder('ตัวเลือก 1', { exact: true });
+		const secondOptions = page.getByPlaceholder('ตัวเลือก 2', { exact: true });
+		const doublePoints = page.getByRole('button', { name: 'Double points' });
+		const save = page.getByRole('button', { name: 'Save Quiz' });
 
-		await expect(page).toHaveURL('/edit');
-		await expect(page.getByRole('heading', { name: /create a new quiz/i })).toBeVisible();
+		await title.fill('E2E Lifecycle Quiz');
+		await questions.first().fill('What is 2 + 2?');
+		await firstOptions.first().fill('3');
+		await secondOptions.first().fill('4');
+		await page.getByRole('radiogroup').first().getByRole('radio').nth(1).click();
+		await page.getByRole('button', { name: 'เพิ่มข้อ' }).click();
+		await questions.nth(1).fill('Is the sky blue?');
+		await firstOptions.nth(1).fill('Yes');
+		await secondOptions.nth(1).fill('No');
+		await doublePoints.nth(1).click();
+		const [created] = await Promise.all([
+			page.waitForResponse(
+				(response) => new URL(response.url()).pathname === '/api/quizzes/custom' && response.request().method() === 'POST',
+			),
+			save.click(),
+		]);
+		expect(created.ok()).toBe(true);
+		const {
+			data: { id },
+		} = z.object({ data: z.object({ id: z.string() }) }).parse(await created.json());
+		const userId = created.request().headers()['x-user-id'];
+		const requestOptions = { headers: { 'x-user-id': userId } };
+		const quizPath = `/api/quizzes/custom/${id}`;
+		await expect(page).toHaveURL('/host');
+		await expect(page.getByText('บันทึก "E2E Lifecycle Quiz" แล้ว')).toBeVisible();
 
-		await page.getByLabel('Quiz Title').fill('E2E Lifecycle Quiz');
+		await page.goto(`/edit/${id}`);
+		await expect(page.getByRole('heading', { name: 'แก้ไขชุดคำถาม' })).toBeVisible();
+		await expect(title).toHaveValue('E2E Lifecycle Quiz');
+		await expect(doublePoints.nth(1)).toHaveAttribute('aria-pressed', 'true');
+		await title.fill('E2E Lifecycle Quiz Updated');
+		await save.click();
+		await expect(page).toHaveURL('/host');
 
-		await page.getByLabel('Question Text').first().fill('What is 2 + 2?');
-		await page.getByPlaceholder('Option 1').first().fill('3');
-		await page.getByPlaceholder('Option 2').first().fill('4');
-		await page.locator('button[role="radio"]').nth(1).click();
-
-		await page.getByRole('button', { name: /add question/i }).click();
-
-		await page.getByLabel('Question Text').nth(1).fill('Is the sky blue?');
-		await page.getByPlaceholder('Option 1').nth(1).fill('Yes');
-		await page.getByPlaceholder('Option 2').nth(1).fill('No');
-
-		await page
-			.getByRole('button', { name: /double points/i })
-			.nth(1)
-			.click();
-
-		await page.getByRole('button', { name: /save quiz/i }).click();
-
-		await expect(page).toHaveURL('/');
-		await expect(page.getByText(/quiz "e2e lifecycle quiz" saved/i)).toBeVisible();
-		// Scope to quiz card heading to avoid matching the toast heading
-		await expect(page.locator('div[role="button"] h3', { hasText: 'E2E Lifecycle Quiz' })).toBeVisible();
-
-		// --- 2. Edit Quiz ---
-		const quizCard = page
-			.locator('div[role="button"]')
-			.filter({ has: page.locator('h3', { hasText: 'E2E Lifecycle Quiz' }) })
-			.first();
-
-		await quizCard.hover();
-		await quizCard.locator('button').nth(0).click();
-
-		await expect(page.getByRole('heading', { name: /edit quiz/i })).toBeVisible();
-		await expect(page.getByLabel('Quiz Title')).toHaveValue('E2E Lifecycle Quiz');
-
-		await page.getByLabel('Quiz Title').fill('E2E Lifecycle Quiz Updated');
-		await expect(page.getByRole('button', { name: /double points/i }).nth(1)).toHaveAttribute('aria-pressed', 'true');
-
-		await page.getByRole('button', { name: /save quiz/i }).click();
-
-		await expect(page).toHaveURL('/');
-		// Scope to quiz card heading to avoid matching the toast heading
-		await expect(page.locator('div[role="button"] h3', { hasText: 'E2E Lifecycle Quiz Updated' })).toBeVisible();
-
-		// --- 3. Delete Quiz ---
-		const updatedQuizCard = page
-			.locator('div[role="button"]')
-			.filter({ has: page.locator('h3', { hasText: 'E2E Lifecycle Quiz Updated' }) })
-			.first();
-
-		await updatedQuizCard.hover();
-		await updatedQuizCard.locator('button').nth(1).click();
-
-		const dialog = page.getByRole('alertdialog');
-		await expect(dialog).toBeVisible();
-		await dialog.getByRole('button', { name: 'Yes, Delete it' }).click();
-
-		await expect(page.getByText(/quiz deleted/i)).toBeVisible();
-		await expect(updatedQuizCard).not.toBeVisible();
+		const updated = await page.request.get(quizPath, requestOptions);
+		await expect(updated).toBeOK();
+		expect(await updated.json()).toMatchObject({ data: { title: 'E2E Lifecycle Quiz Updated' } });
+		await expect(await page.request.delete(quizPath, requestOptions)).toBeOK();
+		const deleted = await page.request.get(quizPath, requestOptions);
+		expect(deleted.status()).toBe(404);
 	});
 
 	test('validation: cannot save invalid quiz', async ({ page }) => {
 		await page.goto('/edit');
-
-		await page.getByRole('button', { name: /save quiz/i }).click();
-
+		await page.getByRole('button', { name: 'Save Quiz' }).click();
 		await expect(page.getByText(/title is required/i)).toBeVisible();
 	});
 });

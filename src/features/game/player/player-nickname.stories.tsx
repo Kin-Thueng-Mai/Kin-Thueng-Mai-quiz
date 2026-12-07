@@ -32,8 +32,8 @@ export const Default: Story = {
 		isLoading: false,
 	},
 	play: async ({ canvas }) => {
-		const submitButton = canvas.getByRole('button', { name: /join game/i });
-		await expect(submitButton).toBeDisabled();
+		const submitButton = canvas.getByRole('button', { name: 'เข้าเกม' });
+		await expect(submitButton).toBeEnabled();
 	},
 };
 
@@ -42,7 +42,7 @@ export const Loading: Story = {
 		isLoading: true,
 	},
 	play: async ({ canvas }) => {
-		const submitButton = canvas.getByRole('button', { name: /joining/i });
+		const submitButton = canvas.getByRole('button', { name: 'กำลังเข้าร่วม...' });
 		await expect(submitButton).toBeDisabled();
 	},
 };
@@ -52,22 +52,24 @@ export const SubmitNickname: Story = {
 		isLoading: false,
 	},
 	play: async ({ args, canvas, userEvent, step }) => {
-		const input = canvas.getByPlaceholderText(/your cool name/i);
-		const submitButton = canvas.getByRole('button', { name: /join game/i });
+		const firstName = canvas.getByLabelText('ชื่อ', { exact: true });
+		const lastName = canvas.getByLabelText('นามสกุล');
+		const submitButton = canvas.getByRole('button', { name: 'เข้าเกม' });
 
-		await step('Initially button is disabled', async () => {
-			await expect(submitButton).toBeDisabled();
-		});
-
-		await step('Type a valid nickname', async () => {
-			await userEvent.type(input, 'TestPlayer');
-			await expect(input).toHaveValue('TestPlayer');
+		await step('Validate both name fields', async () => {
+			await userEvent.clear(firstName);
+			await userEvent.clear(lastName);
+			await userEvent.type(firstName, 'สมศรี');
+			await userEvent.click(submitButton);
+			await expect(canvas.getByRole('alert')).toHaveTextContent('กรอกทั้งชื่อและนามสกุล');
+			await expect(args.onJoin).not.toHaveBeenCalled();
+			await userEvent.type(lastName, 'ใจงาม');
 		});
 
 		await step('Submit the form', async () => {
 			await expect(submitButton).toBeEnabled();
 			await userEvent.click(submitButton);
-			await expect(args.onJoin).toHaveBeenCalledWith('TestPlayer');
+			await expect(args.onJoin).toHaveBeenCalledWith('สมศรี ใจงาม', expect.any(String));
 		});
 	},
 };

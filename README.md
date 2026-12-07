@@ -97,6 +97,10 @@ bunx cf deploy --prebuilt --mode production --dry-run
 
 `cloudflare.config.ts` is the active Worker configuration. `bun run cf-typegen` generates `.cloudflare/types/index.d.ts`; builds and typechecks generate it before using it. The original `wrangler.jsonc` and `worker-configuration.d.ts` remain unchanged for reference. The two current SQLite Durable Object classes are declared in `worker.exports`; completed Wrangler migration history is not replayed. Before any real deployment, verify the live namespaces against these declarations.
 
+## Testing and recorded results
+
+See the [testing guide](test/README.md) for commands and report locations, and the [test status](test/test-status.md) for verified progress and remaining checks. Test commands save timestamped evidence under `test-results/`; CI uploads reports for passing and failing jobs.
+
 ## Deploy
 
 Ship it to Cloudflare's edge in one command:
