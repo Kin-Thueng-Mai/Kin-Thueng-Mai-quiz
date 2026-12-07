@@ -47,4 +47,8 @@
 - **Unit ผ่าน 204/204** และ **Integration ผ่าน 24/24** [Unit](../test-results/2026-12-07T08-39-35-054Z-unit-4cbf97fe/results.json) · [Integration](../test-results/2026-12-07T08-39-27-550Z-integration-e2bfab64/results.json)
 - **Typecheck และ Knip ผ่าน** [Typecheck](../test-results/2026-12-07T08-39-25-463Z-typecheck-e20dac4d/run.json) · [Knip](../test-results/2026-12-07T08-37-34-867Z-knip-c127ec27/run.json)
 
+## ผล CI บน GitHub ล่าสุดก่อนเพิ่มระบบเก็บรายงาน
+
+commit `2761866` รวมการแก้ CI โดยผู้ดูแล repo แล้ว [GitHub Actions](https://github.com/Kin-Thueng-Mai/Kin-Thueng-Mai-quiz/actions/runs/47785254316) ผ่านครบ
+
 ดูคำสั่งและตำแหน่งรายงานที่ [คู่มือทดสอบ](README.md)

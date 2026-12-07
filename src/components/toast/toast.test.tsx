@@ -21,12 +21,14 @@ describe('toast', () => {
 		vi.clearAllMocks();
 	});
 
-	it('renders a visible dismiss button that closes the toast', () => {
+	it('always renders its dismiss control as a ghost icon button', () => {
 		toast.success('Quiz generated');
 		renderLatestToast();
 
 		const dismissButton = screen.getByRole('button', { name: 'ปิดการแจ้งเตือน' });
-		expect(dismissButton).toBeVisible();
+		// Ghost style: no fill until hover
+		expect(dismissButton).toHaveClass('size-10', 'text-ink-2');
+		expect(dismissButton).not.toHaveClass('opacity-0');
 
 		fireEvent.click(dismissButton);
 		expect(sonnerMocks.dismiss).toHaveBeenCalledWith(42);

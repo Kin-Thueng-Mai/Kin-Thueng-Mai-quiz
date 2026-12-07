@@ -10,6 +10,7 @@ import json, re, sys, pathlib
 
 LETTERS = 'กขคง'
 src = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
+title = re.search(r'^#\s+(.+)$', src, re.M).group(1).strip()
 blocks = re.split(r'^\*\*(\d+)\.\s*', src, flags=re.M)[1:]
 questions = []
 for number, body in zip(blocks[0::2], blocks[1::2]):
@@ -37,5 +38,5 @@ out.write_text(
     "import type { Question } from '@shared/types';\n\n"
     f"export const TRAINING_QUIZ: Question[] = [\n{body},\n];\n",
     encoding='utf-8', newline='\n')
-print(f'{len(questions)} questions -> {out}')
+print(f'{title}: {len(questions)} questions -> {out}')
 print('longest question', max(len(q["text"]) for q in questions), 'option', max(len(o) for q in questions for o in q['options']), 'explanation', max(len(q['explanation']) for q in questions))

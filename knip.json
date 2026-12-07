@@ -5,10 +5,10 @@
 		"type": true
 	},
 	"tags": ["-lintignore"],
-	"entry": ["worker/index.ts!", "cloudflare.config.ts!", "test/smoke.ts", "test/load/load-players.mjs"],
+	"entry": ["worker/index.ts!", "cloudflare.config.ts!", "test/load/*.mjs", "test/smoke.ts"],
+	"ignoreDependencies": ["cloudflare", "@server/*"],
+	"ignoreFiles": ["src/vite-environment.d.ts", "test/unit/environment.d.ts", "playwright.config.ts", "worker-configuration.d.ts"],
 	"vitest": {
 		"config": ["test/{unit,react,integration,storybook}/vitest.config.{ts,mts}"]
-	},
-	"ignoreDependencies": ["cloudflare", "@server/*"],
-	"ignoreFiles": ["src/vite-environment.d.ts", "test/unit/environment.d.ts", "playwright.config.ts", "worker-configuration.d.ts"]
+	}
 }

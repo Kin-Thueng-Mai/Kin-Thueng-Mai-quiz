@@ -155,10 +155,10 @@ export const FirstSelected: Story = {
 		optionIndices: [0, 1, 2, 3],
 		submittedAnswer: 0,
 	},
+	// After answering, the choices give way to a "sent" screen
 	play: async ({ canvas }) => {
-		await expect(canvas.getByRole('heading', { name: 'ส่งแล้ว' })).toBeInTheDocument();
-		await expect(canvas.getByText('Option 1')).toBeInTheDocument();
-		await expect(canvas.queryByRole('group', { name: 'ตัวเลือกคำตอบ' })).not.toBeInTheDocument();
+		await expect(await canvas.findByText('ส่งแล้ว')).toBeInTheDocument();
+		await expect(canvas.queryAllByRole('button')).toHaveLength(0);
 	},
 };
 

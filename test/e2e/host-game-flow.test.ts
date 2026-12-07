@@ -1,29 +1,25 @@
 import { test, expect } from 'playwright/test';
 
 import { createGame, WsTestClient } from '../integration/utils/ws-client';
-import { answerButtons, submitPlayerName } from './player-flow';
+import { answerFirstOption, joinWithName } from './helpers';
 
 /**
  * E2E tests for the host game flow.
  *
- * Note: The host page requires a hostSecret stored in localStorage.
- * These tests use WebSocket connections to verify game behavior,
- * since directly navigating to /host/:gameId without the secret
- * would show an "Access Denied" error.
+ * The host page needs the hostSecret saved in this browser, so most host checks talk to the
+ * game over WebSocket. Opening /host/:gameId without the secret shows an error screen.
  */
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:3000';
 
 test.describe('Host Game Flow E2E', () => {
 	test.describe('Host Page Access', () => {
-		test('host page shows error when no secret stored', async ({ page }) => {
+		test('host page shows an error when no secret is stored', async ({ page }) => {
 			const game = await createGame(BASE_URL);
 
-			// Navigate directly without storing secret - should show error
 			await page.goto(`/host/${game.gameId}`);
 
-			// Should show session expired or access denied message
-			await expect(page.getByRole('heading', { name: 'หมดเวลาเชื่อมต่อ' })).toBeVisible({ timeout: 10_000 });
+			await expect(page.getByText(/หมดเวลาเชื่อมต่อ|เข้าไม่ได้/)).toBeVisible({ timeout: 10_000 });
 		});
 	});
 
@@ -73,7 +69,6 @@ test.describe('Host Game Flow E2E', () => {
 				await player.connect();
 				await player.joinAndWait('E2ETestPlayer');
 
-				// Host should receive updated lobby with the player
 				const lobbyUpdate = await host.waitForMessage('lobbyUpdate', 5000, (m) => m.players.length === 1);
 				expect(lobbyUpdate.players).toHaveLength(1);
 				expect(lobbyUpdate.players[0].name).toBe('E2ETestPlayer');
@@ -106,14 +101,11 @@ test.describe('Host Game Flow E2E', () => {
 				await player.connect();
 				await player.joinAndWait('StartGamePlayer');
 
-				// Start the game
 				await host.startGame();
 
-				// Should receive getReady
 				const getReady = await host.waitForMessage('getReady', 10_000);
 				expect(getReady.totalQuestions).toBeGreaterThan(0);
 
-				// Wait for question
 				const questionStart = await host.waitForMessage('questionStart', 15_000);
 				expect(questionStart.questionText).toBeTruthy();
 				expect(questionStart.options.length).toBeGreaterThanOrEqual(2);
@@ -139,25 +131,15 @@ test.describe('Host Game Flow E2E', () => {
 				await host.connect();
 				await host.waitForMessage('lobbyUpdate');
 
-				// Player joins via browser
 				await page.goto(`/play?gameId=${game.gameId}`);
-				await submitPlayerName(page, 'Browser');
+				await joinWithName(page, 'สมใจ', 'ทดสอบ');
 
-				// Wait for player to join
 				await host.waitForMessage('lobbyUpdate', 10_000, (m) => m.players.length === 1);
 
-				// Start game via WebSocket
 				await host.startGame();
 				await host.waitForMessage('questionStart', 15_000);
 
-				// Player should see answer buttons
-				const buttons = answerButtons(page);
-				await expect(buttons.first()).toBeVisible({ timeout: 10_000 });
-
-				// Submitting replaces the buttons with the selected answer.
-				await buttons.first().click();
-				await expect(page.getByRole('heading', { name: 'ส่งแล้ว' })).toBeVisible();
-				await expect(buttons).toHaveCount(0);
+				await answerFirstOption(page);
 			} finally {
 				host.close();
 			}

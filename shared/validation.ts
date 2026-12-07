@@ -46,8 +46,8 @@ export const nicknameSchema = z
 const quizTitleSchema = z
 	.string()
 	.trim()
-	.min(LIMITS.QUIZ_TITLE_MIN, 'Quiz title is required')
-	.max(LIMITS.QUIZ_TITLE_MAX, `Quiz title must be at most ${LIMITS.QUIZ_TITLE_MAX} characters`);
+	.min(LIMITS.QUIZ_TITLE_MIN, 'ตั้งชื่อชุดคำถาม')
+	.max(LIMITS.QUIZ_TITLE_MAX, `ชื่อชุดคำถามยาวได้ไม่เกิน ${LIMITS.QUIZ_TITLE_MAX} ตัวอักษร`);
 
 /**
  * Question text validation
@@ -55,8 +55,8 @@ const quizTitleSchema = z
 const questionTextSchema = z
 	.string()
 	.trim()
-	.min(LIMITS.QUESTION_TEXT_MIN, 'Question text is required')
-	.max(LIMITS.QUESTION_TEXT_MAX, `Question must be at most ${LIMITS.QUESTION_TEXT_MAX} characters`);
+	.min(LIMITS.QUESTION_TEXT_MIN, 'พิมพ์คำถาม')
+	.max(LIMITS.QUESTION_TEXT_MAX, `คำถามยาวได้ไม่เกิน ${LIMITS.QUESTION_TEXT_MAX} ตัวอักษร`);
 
 /**
  * Option text validation
@@ -64,17 +64,13 @@ const questionTextSchema = z
 const optionTextSchema = z
 	.string()
 	.trim()
-	.min(LIMITS.OPTION_TEXT_MIN, 'Option text is required')
-	.max(LIMITS.OPTION_TEXT_MAX, `Option must be at most ${LIMITS.OPTION_TEXT_MAX} characters`);
+	.min(LIMITS.OPTION_TEXT_MIN, 'พิมพ์ตัวเลือก')
+	.max(LIMITS.OPTION_TEXT_MAX, `ตัวเลือกยาวได้ไม่เกิน ${LIMITS.OPTION_TEXT_MAX} ตัวอักษร`);
 
 /**
  * Explanation shown after the answer is revealed (the "learn" part of each question)
  */
-const explanationSchema = z
-	.string()
-	.trim()
-	.max(LIMITS.EXPLANATION_MAX, `Explanation must be at most ${LIMITS.EXPLANATION_MAX} characters`)
-	.optional();
+const explanationSchema = z.string().trim().max(LIMITS.EXPLANATION_MAX, `คำอธิบายยาวได้ไม่เกิน ${LIMITS.EXPLANATION_MAX} ตัวอักษร`).optional();
 
 /**
  * Option object schema for form input (useFieldArray requires objects)
@@ -89,8 +85,8 @@ const optionFormSchema = z.object({
 export const aiPromptSchema = z
 	.string()
 	.trim()
-	.min(LIMITS.AI_PROMPT_MIN, `Prompt must be at least ${LIMITS.AI_PROMPT_MIN} characters`)
-	.max(LIMITS.AI_PROMPT_MAX, `Prompt must be at most ${LIMITS.AI_PROMPT_MAX} characters`);
+	.min(LIMITS.AI_PROMPT_MIN, `พิมพ์หัวข้ออย่างน้อย ${LIMITS.AI_PROMPT_MIN} ตัวอักษร`)
+	.max(LIMITS.AI_PROMPT_MAX, `หัวข้อยาวได้ไม่เกิน ${LIMITS.AI_PROMPT_MAX} ตัวอักษร`);
 
 /**
  * AI image prompt validation
@@ -98,8 +94,8 @@ export const aiPromptSchema = z
 export const imagePromptSchema = z
 	.string()
 	.trim()
-	.min(LIMITS.AI_IMAGE_PROMPT_MIN, 'Prompt is required')
-	.max(LIMITS.AI_IMAGE_PROMPT_MAX, `Prompt must be at most ${LIMITS.AI_IMAGE_PROMPT_MAX} characters`);
+	.min(LIMITS.AI_IMAGE_PROMPT_MIN, 'พิมพ์คำอธิบายรูป')
+	.max(LIMITS.AI_IMAGE_PROMPT_MAX, `คำอธิบายรูปยาวได้ไม่เกิน ${LIMITS.AI_IMAGE_PROMPT_MAX} ตัวอักษร`);
 
 /**
  * Number of questions for AI generation
@@ -107,8 +103,8 @@ export const imagePromptSchema = z
 const aiNumberQuestionsSchema = z
 	.number()
 	.int()
-	.min(LIMITS.AI_NUM_QUESTIONS_MIN, `Must generate at least ${LIMITS.AI_NUM_QUESTIONS_MIN} question`)
-	.max(LIMITS.AI_NUM_QUESTIONS_MAX, `Cannot generate more than ${LIMITS.AI_NUM_QUESTIONS_MAX} questions`);
+	.min(LIMITS.AI_NUM_QUESTIONS_MIN, `สร้างได้อย่างน้อย ${LIMITS.AI_NUM_QUESTIONS_MIN} ข้อ`)
+	.max(LIMITS.AI_NUM_QUESTIONS_MAX, `สร้างได้ไม่เกิน ${LIMITS.AI_NUM_QUESTIONS_MAX} ข้อ`);
 
 // ============ Composite Schemas ============
 
