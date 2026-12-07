@@ -31,9 +31,13 @@ export const Default: Story = {
 	args: {
 		isLoading: false,
 	},
-	play: async ({ canvas }) => {
-		const submitButton = canvas.getByRole('button', { name: /join game/i });
-		await expect(submitButton).toBeDisabled();
+	play: async ({ args, canvas, userEvent }) => {
+		// A name may be remembered on this device; start from empty fields
+		await userEvent.clear(canvas.getByLabelText('ชื่อ'));
+		await userEvent.clear(canvas.getByLabelText('นามสกุล'));
+		await userEvent.click(canvas.getByRole('button', { name: 'เข้าเกม' }));
+		await expect(await canvas.findByRole('alert')).toHaveTextContent(/\S/);
+		await expect(args.onJoin).not.toHaveBeenCalled();
 	},
 };
 
@@ -42,7 +46,7 @@ export const Loading: Story = {
 		isLoading: true,
 	},
 	play: async ({ canvas }) => {
-		const submitButton = canvas.getByRole('button', { name: /joining/i });
+		const submitButton = canvas.getByRole('button', { name: /กำลังเข้าร่วม/ });
 		await expect(submitButton).toBeDisabled();
 	},
 };
@@ -52,22 +56,19 @@ export const SubmitNickname: Story = {
 		isLoading: false,
 	},
 	play: async ({ args, canvas, userEvent, step }) => {
-		const input = canvas.getByPlaceholderText(/your cool name/i);
-		const submitButton = canvas.getByRole('button', { name: /join game/i });
+		const firstName = canvas.getByLabelText('ชื่อ');
+		const lastName = canvas.getByLabelText('นามสกุล');
 
-		await step('Initially button is disabled', async () => {
-			await expect(submitButton).toBeDisabled();
-		});
-
-		await step('Type a valid nickname', async () => {
-			await userEvent.type(input, 'TestPlayer');
-			await expect(input).toHaveValue('TestPlayer');
+		await step('Type first and last name', async () => {
+			await userEvent.clear(firstName);
+			await userEvent.type(firstName, 'สมศรี');
+			await userEvent.clear(lastName);
+			await userEvent.type(lastName, 'ใจงาม');
 		});
 
 		await step('Submit the form', async () => {
-			await expect(submitButton).toBeEnabled();
-			await userEvent.click(submitButton);
-			await expect(args.onJoin).toHaveBeenCalledWith('TestPlayer');
+			await userEvent.click(canvas.getByRole('button', { name: 'เข้าเกม' }));
+			await expect(args.onJoin).toHaveBeenCalledWith('สมศรี ใจงาม', expect.any(String));
 		});
 	},
 };

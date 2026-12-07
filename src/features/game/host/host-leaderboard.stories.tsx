@@ -91,8 +91,9 @@ export const TopFive: Story = {
 		});
 
 		await step('Verify scores are displayed', async () => {
-			await expect(canvas.getByText('2500')).toBeInTheDocument();
-			await expect(canvas.getByText('2200')).toBeInTheDocument();
+			// Scores use Thai number format with a thousands separator
+			await expect(canvas.getByText('2,500')).toBeInTheDocument();
+			await expect(canvas.getByText('2,200')).toBeInTheDocument();
 		});
 	},
 };

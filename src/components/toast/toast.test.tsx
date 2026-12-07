@@ -25,8 +25,9 @@ describe('toast', () => {
 		toast.success('Quiz generated');
 		renderLatestToast();
 
-		const dismissButton = screen.getByRole('button', { name: 'Dismiss notification' });
-		expect(dismissButton).toHaveClass('size-10', 'border-transparent');
+		const dismissButton = screen.getByRole('button', { name: 'ปิดการแจ้งเตือน' });
+		// Ghost style: no fill until hover
+		expect(dismissButton).toHaveClass('size-10', 'text-ink-2');
 		expect(dismissButton).not.toHaveClass('opacity-0');
 
 		fireEvent.click(dismissButton);

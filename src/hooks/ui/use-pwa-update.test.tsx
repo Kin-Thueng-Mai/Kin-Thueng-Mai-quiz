@@ -25,7 +25,7 @@ interface RegisterOptions {
 function getReloadAction() {
 	const toastCall = toastInfoMock.mock.calls[0];
 	if (!toastCall) throw new Error('Expected an update prompt');
-	expect(toastCall[0]).toBe('New version available');
+	expect(toastCall[0]).toBe('มีเวอร์ชันใหม่');
 	expect(toastCall[1].action.label).toBe('Reload');
 	return toastCall[1].action.onClick;
 }
