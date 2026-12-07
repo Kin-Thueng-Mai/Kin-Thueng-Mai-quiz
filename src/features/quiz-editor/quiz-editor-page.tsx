@@ -48,11 +48,11 @@ export function QuizEditorPage() {
 	return (
 		<div className="relative isolate min-h-screen bg-muted/50">
 			<Helmet>
-				<title>{quizId ? 'Edit Quiz - Timoot' : 'Create Quiz - Timoot'}</title>
+				<title>{quizId ? 'แก้ไขชุดคำถาม - กินถึงไหม ควิซ' : 'สร้างชุดคำถาม - กินถึงไหม ควิซ'}</title>
 			</Helmet>
 			<GridBackground className="-z-10" />
 			{quizId ? (
-				<Suspense fallback={<LoadingFallback message="Loading quiz..." />}>
+				<Suspense fallback={<LoadingFallback message="กำลังโหลด..." />}>
 					<EditQuizForm quizId={quizId} />
 				</Suspense>
 			) : (
@@ -159,29 +159,30 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 				correctAnswerIndex: Number.parseInt(q.correctAnswerIndex, 10),
 				isDoublePoints: q.isDoublePoints,
 				backgroundImage: q.backgroundImage,
+				explanation: q.explanation?.trim() || undefined,
 			})),
 		};
 
 		const onSuccess = (result: { title: string } | undefined) => {
-			toast.success(`Quiz "${result?.title}" saved successfully!`);
+			toast.success(`บันทึก "${result?.title}" แล้ว`);
 			reset(data);
 			skipBlockerReference.current = true;
-			navigate('/');
+			navigate('/host');
 		};
 
 		if (quizId) {
 			updateQuizMutation.mutate(
 				{ header: { 'x-user-id': userId }, param: { id: quizId }, json: { ...processedData, id: quizId } },
-				{ onSuccess, onError: (error) => toast.error(error.message || 'Failed to save quiz') },
+				{ onSuccess, onError: (error) => toast.error(error.message || 'บันทึกไม่สำเร็จ') },
 			);
 		} else {
 			if (customQuizzes.length >= LIMITS.MAX_QUIZZES_PER_USER) {
-				toast.error(`You have reached the limit of ${LIMITS.MAX_QUIZZES_PER_USER} quizzes.`);
+				toast.error(`สร้างได้สูงสุด ${LIMITS.MAX_QUIZZES_PER_USER} ชุด`);
 				return;
 			}
 			createQuizMutation.mutate(
 				{ header: { 'x-user-id': userId }, json: processedData },
-				{ onSuccess, onError: (error) => toast.error(error.message || 'Failed to save quiz') },
+				{ onSuccess, onError: (error) => toast.error(error.message || 'บันทึกไม่สำเร็จ') },
 			);
 		}
 	};
@@ -198,13 +199,13 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 	const generateQuestion = () => {
 		const title = getValues('title');
 		if (!title.trim()) {
-			toast.error('Please enter a quiz title first');
+			toast.error('ตั้งชื่อชุดคำถามก่อน');
 			return;
 		}
 
 		const currentQuestions = getValues('questions');
 		if (currentQuestions.length >= LIMITS.QUESTIONS_MAX) {
-			toast.error(`Cannot add more than ${LIMITS.QUESTIONS_MAX} questions`);
+			toast.error(`เพิ่มได้สูงสุด ${LIMITS.QUESTIONS_MAX} ข้อ`);
 			return;
 		}
 
@@ -230,7 +231,7 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 					});
 				},
 				onError: (error) => {
-					toast.error(error.message || 'Failed to generate question');
+					toast.error(error.message || 'สร้างคำถามไม่สำเร็จ');
 				},
 			},
 		);
@@ -256,7 +257,7 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 					<form onSubmit={(event) => handleSubmit(onSubmit)(event)} className={`space-y-8`}>
 						<div className="flex items-center gap-4">
 							<Button variant="subtle" size="icon" className="size-12" asChild aria-label="Back">
-								<Link to="/" viewTransition>
+								<Link to="/host" viewTransition>
 									<ArrowLeft className="size-5" />
 								</Link>
 							</Button>
@@ -266,20 +267,20 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 									sm:text-4xl
 								`}
 							>
-								{quizId ? 'Edit Quiz' : 'Create a New Quiz'}
+								{quizId ? 'แก้ไขชุดคำถาม' : 'สร้างชุดคำถามใหม่'}
 							</h1>
 						</div>
 						<Card>
 							<CardHeader>
-								<CardTitle>Quiz Details</CardTitle>
+								<CardTitle>รายละเอียด</CardTitle>
 							</CardHeader>
 							<CardContent>
-								<Label htmlFor="title">Quiz Title</Label>
+								<Label htmlFor="title">ชื่อชุดคำถาม</Label>
 								<div className="relative">
 									<Input
 										id="title"
 										{...methods.register('title')}
-										placeholder="e.g., 'Fun Facts Friday'"
+										placeholder="เช่น ความรู้ NCDs รุ่นที่ 1"
 										className="pr-16 text-lg"
 										maxLength={LIMITS.QUIZ_TITLE_MAX}
 									/>
@@ -321,7 +322,7 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 									"
 									onClick={addQuestion}
 								>
-									<PlusCircle className="mr-2 size-6" /> Add Question
+									<PlusCircle className="mr-2 size-6" /> เพิ่มข้อ
 								</Button>
 								<Button
 									type="button"
@@ -354,7 +355,7 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 									)}
 									<span className="relative z-10 flex items-center">
 										{isGeneratingQuestion ? <Loader2 className="mr-2 size-5 animate-spin" /> : <Sparkles className="mr-2 size-5" />}
-										{isGeneratingQuestion ? 'Generating...' : 'Generate Question'}
+										{isGeneratingQuestion ? 'กำลังคิด...' : 'ให้ AI ช่วยคิดข้อ'}
 									</span>
 								</Button>
 							</div>
@@ -362,8 +363,8 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 
 						<div className="flex justify-end gap-4">
 							<Button variant="subtle" asChild>
-								<Link to="/" viewTransition>
-									Cancel
+								<Link to="/host" viewTransition>
+									ยกเลิก
 								</Link>
 							</Button>
 							<Button type="submit" disabled={isSubmitting}>
@@ -385,13 +386,11 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
-						<AlertDialogDescription>
-							You have unsaved changes. Are you sure you want to leave? Your changes will be lost.
-						</AlertDialogDescription>
+						<AlertDialogTitle>ยังไม่ได้บันทึก</AlertDialogTitle>
+						<AlertDialogDescription>ต้องการออกโดยไม่บันทึกใช่ไหม</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel onClick={() => blocker.reset?.()}>Stay</AlertDialogCancel>
+						<AlertDialogCancel onClick={() => blocker.reset?.()}>อยู่ต่อ</AlertDialogCancel>
 						<AlertDialogAction
 							onClick={() => {
 								skipBlockerReference.current = true;
@@ -399,7 +398,7 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 							}}
 							variant="danger"
 						>
-							Leave
+							ออก
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

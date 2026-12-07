@@ -1,125 +1,41 @@
-import { Zap } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { useHostGameContext } from '@/features/game/host/host-game-context';
 
-// Pre-generated sparkle positions (generated once at module load, not during render)
-const SPARKLE_POSITIONS = Array.from({ length: 20 }, (_, index) => ({
-	left: `${(((index * 7919) % 100) + ((index * 104_729) % 100) / 100) % 100}%`,
-	top: `${(((index * 7907) % 100) + ((index * 104_723) % 100) / 100) % 100}%`,
-	delay: ((index * 7901) % 200) / 100,
-}));
-
-function DoublePointsAnimation() {
+/** Shown for a moment before a double-points question: gold screen, big 2×. */
+function DoublePointsAnimation({ questionNumber }: { questionNumber: number }) {
 	return (
 		<motion.div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-orange"
+			className="
+				fixed inset-0 z-50 flex flex-col items-center justify-center gap-[2vh]
+				text-white [--pattern-color:var(--color-gold)] bg-pattern
+			"
 			initial={{ opacity: 0 }}
 			animate={{ opacity: 1 }}
 			exit={{ opacity: 0 }}
-			transition={{ duration: 0.3 }}
+			transition={{ duration: 0.25 }}
 		>
-			{/* Background pulse rings */}
-			{Array.from({ length: 3 }).map((_, index) => (
-				<motion.div
-					key={index}
-					className="absolute rounded-xl border-4 border-black/20"
-					initial={{ width: 100, height: 100, opacity: 0.8 }}
-					animate={{
-						width: [100, 600],
-						height: [100, 600],
-						opacity: [0.8, 0],
-					}}
-					transition={{
-						duration: 1.5,
-						delay: index * 0.3,
-						repeat: Infinity,
-						ease: 'easeOut',
-					}}
-				/>
-			))}
-
-			{/* Lightning bolts */}
-			{Array.from({ length: 8 }).map((_, index) => (
-				<motion.div
-					key={`bolt-${index}`}
-					className="absolute"
-					style={{
-						transform: `rotate(${index * 45}deg) translateY(-150px)`,
-					}}
-					initial={{ opacity: 0, scale: 0 }}
-					animate={{
-						opacity: [0, 1, 0],
-						scale: [0.5, 1.2, 0.8],
-					}}
-					transition={{
-						duration: 0.6,
-						delay: 0.5 + index * 0.08,
-						repeat: 2,
-					}}
-				>
-					<Zap className="size-12 fill-yellow text-yellow" />
-				</motion.div>
-			))}
-
-			{/* Main 2x text */}
 			<motion.div
-				className="relative flex flex-col items-center"
-				initial={{ scale: 0, rotate: -180 }}
+				initial={{ scale: 0, rotate: -30 }}
 				animate={{ scale: 1, rotate: 0 }}
-				transition={{
-					type: 'spring',
-					stiffness: 200,
-					damping: 15,
-					delay: 0.2,
-				}}
+				transition={{ type: 'spring', stiffness: 260, damping: 14 }}
 			>
-				<motion.div
-					className={`
-						rounded-2xl border-8 border-black bg-white px-12 py-8 shadow-brutal-xl
-					`}
-					animate={{
-						scale: [1, 1.05, 1],
-					}}
-					transition={{ duration: 0.5, repeat: Infinity }}
-				>
-					<div className="text-[10rem] leading-none font-black text-black">2×</div>
-				</motion.div>
-				<motion.div
-					className={`
-						mt-6 rounded-lg border-4 border-black bg-yellow px-8 py-3 text-4xl
-						font-black tracking-wider text-black uppercase shadow-brutal
-					`}
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.6 }}
-				>
-					Double Points!
-				</motion.div>
+				<Sparkles className="size-[clamp(4rem,12vh,8rem)] text-[#ffe08a]" aria-hidden="true" />
 			</motion.div>
-
-			{/* Sparkle particles */}
-			{SPARKLE_POSITIONS.map((pos, index) => (
-				<motion.div
-					key={`sparkle-${index}`}
-					className="absolute size-3 rounded-sm border-2 border-black bg-white"
-					style={{
-						left: pos.left,
-						top: pos.top,
-					}}
-					initial={{ opacity: 0, scale: 0, rotate: 0 }}
-					animate={{
-						opacity: [0, 1, 0],
-						scale: [0, 1.5, 0],
-						rotate: [0, 180, 360],
-					}}
-					transition={{
-						duration: 1,
-						delay: pos.delay,
-						repeat: Infinity,
-					}}
-				/>
-			))}
+			<p className="text-[clamp(1.4rem,2.4vw,2.8rem)] font-bold text-white/90">ข้อที่ {questionNumber}</p>
+			<motion.p
+				initial={{ scale: 2.6, opacity: 0 }}
+				animate={{ scale: 1, opacity: 1 }}
+				transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.1 }}
+				className="
+					font-numeric text-[clamp(8rem,30vh,16rem)] leading-none font-extrabold
+					drop-shadow-md
+				"
+			>
+				2×
+			</motion.p>
+			<p className="text-[clamp(2rem,4vw,4.5rem)] font-extrabold">ข้อนี้คะแนน 2 เท่า</p>
 		</motion.div>
 	);
 }
@@ -127,20 +43,16 @@ function DoublePointsAnimation() {
 export function HostQuestionModifier() {
 	const { gameState } = useHostGameContext();
 	const { questionIndex, totalQuestions, modifiers } = gameState;
-	// For now, only support double points modifier
-	// Future modifiers can be added here with their own animations
-	const hasDoublePoints = modifiers.includes('doublePoints');
 
-	if (hasDoublePoints) {
-		return <DoublePointsAnimation />;
+	if (modifiers.includes('doublePoints')) {
+		return <DoublePointsAnimation questionNumber={questionIndex + 1} />;
 	}
 
-	// Fallback for unknown modifiers (shouldn't happen)
 	return (
-		<div className="flex min-h-screen items-center justify-center">
-			<div className="text-2xl font-bold">
-				Question {questionIndex + 1}/{totalQuestions}
-			</div>
+		<div className="flex h-full items-center justify-center text-white bg-pattern">
+			<p className="text-[clamp(2rem,4vw,4.5rem)] font-extrabold">
+				ข้อที่ {questionIndex + 1} จาก {totalQuestions}
+			</p>
 		</div>
 	);
 }

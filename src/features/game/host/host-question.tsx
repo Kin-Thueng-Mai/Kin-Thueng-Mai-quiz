@@ -1,150 +1,13 @@
-import { Zap } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 
+import { FoodAvatar } from '@/components/food-avatar';
 import { useHostGameContext } from '@/features/game/host/host-game-context';
-import { ReadingCountdownBar } from '@/features/game/shared/reading-countdown-bar';
-import { shapeColors, shapePaths } from '@/features/game/shared/shapes';
+import { questionArt } from '@/features/game/shared/question-art';
+import { optionLetters, shapeColors } from '@/features/game/shared/shapes';
 import { getOptimizedImageUrl } from '@/lib/image-optimization';
 import { cn } from '@/lib/utilities';
-
-interface CountdownTimerProperties {
-	timeLeft: number;
-	totalTime: number;
-}
-
-function CountdownTimer({ timeLeft, totalTime }: CountdownTimerProperties) {
-	const isUrgent = timeLeft <= 5;
-	const isCritical = timeLeft <= 3;
-	const progress = Math.min(timeLeft / totalTime, 1);
-	const circumference = 2 * Math.PI * 26;
-	const strokeDashoffset = circumference * (1 - progress);
-
-	const getColors = () => {
-		if (timeLeft <= 3) return { bg: 'bg-red', border: 'border-red-dark', text: 'text-white' };
-		if (timeLeft <= 5) return { bg: 'bg-orange', border: 'border-orange-dark', text: 'text-black' };
-		if (timeLeft <= 10) return { bg: 'bg-yellow', border: 'border-yellow-dark', text: 'text-black' };
-		return { bg: 'bg-green', border: 'border-green-dark', text: 'text-black' };
-	};
-
-	const colors = getColors();
-
-	return (
-		<motion.div
-			className="relative"
-			animate={isCritical ? { scale: [1, 1.05, 1], rotate: [-1, 1, -1] } : isUrgent ? { scale: [1, 1.02, 1] } : {}}
-			transition={
-				isCritical
-					? { duration: 0.3, repeat: Infinity, ease: 'easeInOut' }
-					: isUrgent
-						? { duration: 0.5, repeat: Infinity, ease: 'easeInOut' }
-						: {}
-			}
-		>
-			{/* Neo Brutalist timer circle */}
-			<div
-				className={cn(
-					`
-						relative flex size-16 items-center justify-center rounded-full
-						border-[3px] border-black shadow-brutal-sm transition-colors duration-300
-						sm:size-20
-					`,
-					colors.bg,
-				)}
-			>
-				{/* Progress ring */}
-				<svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 64 64">
-					<circle cx="32" cy="32" r="26" fill="none" stroke="none" strokeWidth="4" />
-					<motion.circle
-						cx="32"
-						cy="32"
-						r="26"
-						fill="none"
-						strokeWidth="4"
-						strokeLinecap="round"
-						strokeDasharray={circumference}
-						animate={{ strokeDashoffset, stroke: 'rgba(0,0,0,0.33)' }}
-						transition={{ strokeDashoffset: { duration: 0.1, ease: 'linear' }, stroke: { duration: 0.3 } }}
-					/>
-				</svg>
-
-				{/* Timer number */}
-				<AnimatePresence mode="wait" initial={false}>
-					<motion.span
-						key={timeLeft}
-						initial={{ scale: 0.8, opacity: 0 }}
-						animate={{ scale: 1, opacity: 1 }}
-						exit={{ scale: 1.1, opacity: 0 }}
-						transition={{ duration: 0.12 }}
-						className={cn(
-							colors.text,
-							`
-								relative font-display text-2xl font-black tabular-nums
-								sm:text-3xl
-							`,
-						)}
-					>
-						{timeLeft}
-					</motion.span>
-				</AnimatePresence>
-			</div>
-
-			{/* Pulse ring for critical time */}
-			<AnimatePresence>
-				{isCritical && (
-					<motion.div
-						initial={{ scale: 1, opacity: 0.6 }}
-						animate={{ scale: 1.3, opacity: 0 }}
-						transition={{ duration: 0.6, repeat: Infinity, ease: 'easeOut' }}
-						className={cn('absolute inset-0 rounded-full border-[3px]', colors.border)}
-					/>
-				)}
-			</AnimatePresence>
-		</motion.div>
-	);
-}
-
-// 2x Badge component for during the question - displayed in header
-// Compact on mobile (just icon + 2×), full on larger screens (2× Points)
-function DoublePointsBadge() {
-	return (
-		<motion.div
-			initial={{ scale: 0, x: 20 }}
-			animate={{ scale: 1, x: 0 }}
-			transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-			className={`
-				flex items-center gap-1 rounded-lg border-2 border-black bg-orange px-2 py-1
-				text-white shadow-brutal-sm
-				sm:gap-2 sm:border-4 sm:px-4 sm:py-2
-			`}
-		>
-			<motion.div animate={{ rotate: [0, 15, -15, 0] }} transition={{ duration: 0.5, repeat: Infinity, repeatDelay: 2 }}>
-				<Zap
-					className={`
-						size-5 fill-current
-						sm:size-8
-					`}
-				/>
-			</motion.div>
-			<span
-				className={`
-					text-base font-black uppercase
-					sm:text-2xl
-				`}
-			>
-				<span className="sm:hidden">2×</span>
-				<span
-					className={`
-						hidden
-						sm:inline
-					`}
-				>
-					2× Points
-				</span>
-			</span>
-		</motion.div>
-	);
-}
 
 export function HostQuestion() {
 	const { gameState, onPlaySound, onPlayCountdownTick } = useHostGameContext();
@@ -158,14 +21,15 @@ export function HostQuestion() {
 		readingDurationMs,
 		answeredCount,
 		players,
+		activePlayers,
 		isDoublePoints,
 		backgroundImage,
 	} = gameState;
 
-	const totalPlayers = players.length;
-	const timeLimitSec = Math.ceil(timeLimitMs / 1000);
+	// Out of the phones still in play; dropped phones don't hold the room up.
+	const totalPlayers = activePlayers ?? players.length;
 	const isReading = phase === 'QUESTION:READING';
-	const [timeLeft, setTimeLeft] = useState(timeLimitSec);
+	const [msLeft, setMsLeft] = useState(timeLimitMs);
 	const [readingProgress, setReadingProgress] = useState(1);
 	const [imageError, setImageError] = useState(false);
 	const [previousBackgroundImage, setPreviousBackgroundImage] = useState(backgroundImage);
@@ -177,12 +41,10 @@ export function HostQuestion() {
 		setImageError(false);
 	}
 
-	// Reset answer countdown when entering QUESTION_ANSWERING phase (adjusting state during render)
+	// Reset the countdown when answering opens (adjusting state during render)
 	if (phase !== previousPhase) {
 		setPreviousPhase(phase);
-		if (phase === 'QUESTION:ANSWERING') {
-			setTimeLeft(timeLimitSec);
-		}
+		if (phase === 'QUESTION:ANSWERING') setMsLeft(timeLimitMs);
 	}
 
 	// Use refs for callbacks to prevent effect restart on parent re-renders
@@ -194,191 +56,209 @@ export function HostQuestion() {
 		onTimeUpReference.current = () => onPlaySound('timeUp');
 	});
 
-	// Cosmetic reading progress bar animation (purely local timer, no cross-clock comparison)
+	// Reading bar (local timer only)
 	useEffect(() => {
 		if (!isReading || readingDurationMs <= 0) return;
-		const effectStartedAt = Date.now();
-
+		const startedAt = Date.now();
 		const timer = setInterval(() => {
-			const elapsed = Date.now() - effectStartedAt;
-			const remaining = Math.max(0, readingDurationMs - elapsed);
+			const remaining = Math.max(0, readingDurationMs - (Date.now() - startedAt));
 			setReadingProgress(remaining / readingDurationMs);
-			if (remaining <= 0) {
-				clearInterval(timer);
-			}
+			if (remaining <= 0) clearInterval(timer);
 		}, 50);
-
 		return () => clearInterval(timer);
 	}, [isReading, readingDurationMs]);
 
-	// Answer countdown timer — starts when entering QUESTION_ANSWERING phase
-	// Server alarm is the authoritative timer; this is purely visual
+	// Answer countdown with ticks for the last five seconds; the server alarm is the real deadline
 	useEffect(() => {
 		if (phase !== 'QUESTION:ANSWERING') return;
-		const effectStartedAt = Date.now();
-
+		const startedAt = Date.now();
 		let lastTickedSecond = -1;
 		const timer = setInterval(() => {
-			const elapsedMs = Date.now() - effectStartedAt;
-			const remaining = Math.max(0, Math.ceil((timeLimitMs - elapsedMs) / 1000));
-			setTimeLeft(remaining);
-
-			// Play countdown tick sounds (once per second change)
+			const elapsedMs = Date.now() - startedAt;
+			const remainingMs = Math.max(0, timeLimitMs - elapsedMs);
+			const remaining = Math.ceil(remainingMs / 1000);
+			setMsLeft(remainingMs);
 			if (remaining !== lastTickedSecond && remaining <= 5 && remaining > 0) {
 				onCountdownTickReference.current?.(remaining);
 				lastTickedSecond = remaining;
 			}
-
 			if (elapsedMs >= timeLimitMs) {
 				clearInterval(timer);
 				onTimeUpReference.current?.();
 			}
 		}, 100);
 		return () => clearInterval(timer);
-	}, [phase, timeLimitSec, timeLimitMs]);
+	}, [phase, timeLimitMs]);
+
+	const hasImage = !!backgroundImage && !imageError;
+	const timerMs = isReading ? readingProgress * readingDurationMs : msLeft;
+	const timerTotal = isReading ? readingDurationMs : timeLimitMs;
+	const seconds = Math.ceil(timerMs / 1000);
+	const tone = isReading ? 'orange' : seconds <= 5 ? 'red' : seconds <= 10 ? 'gold' : 'green';
+	const toneBg = { orange: 'bg-orange', red: 'bg-red', gold: 'bg-gold', green: 'bg-green' }[tone];
+	const toneEdge = {
+		orange: '[--raised-edge:var(--color-orange-dark)]',
+		red: '[--raised-edge:var(--color-red-dark)]',
+		gold: '[--raised-edge:var(--color-gold-dark)]',
+		green: '[--raised-edge:var(--color-green-dark)]',
+	}[tone];
 
 	return (
-		<div
-			className={`
-				flex h-full max-h-screen grow flex-col overflow-y-auto p-4
-				sm:p-8
-			`}
-		>
-			<div className="mb-4 flex items-center justify-between">
-				<div
-					className={`
-						flex flex-col rounded-lg border-4 border-black bg-white px-4 py-2
-						shadow-brutal-sm
-					`}
-				>
-					<span
-						className={`
-							font-display text-xl font-black text-black
-							sm:text-2xl
-						`}
-					>
-						Question {questionIndex + 1}/{totalQuestions}
-					</span>
-					<span className="text-sm font-bold text-muted-foreground">
-						{answeredCount}/{totalPlayers} answered
-					</span>
-				</div>
-				<div className="flex items-center gap-4">
-					{isDoublePoints && <DoublePointsBadge />}
-					<CountdownTimer timeLeft={isReading ? timeLimitSec : timeLeft} totalTime={timeLimitSec} />
-				</div>
-			</div>
-			<div
-				className={`
-					relative mb-4 flex min-h-32 shrink-0 grow flex-col items-center
-					justify-center overflow-hidden rounded-xl border-4 border-black
-					shadow-brutal
-					sm:mb-8
-				`}
+		<div className="flex h-full min-h-0 flex-col gap-[2vh] px-[2.6vw] py-[2.6vh]">
+			{/* Question */}
+			<section
+				className="
+					relative shrink-0 raised overflow-hidden rounded-[28px] bg-white px-[2.5vw]
+					py-[2vh] text-center [--raised-edge:rgb(0_0_0/0.07)]
+				"
 			>
-				{/* Fallback white background layer (always present) */}
-				<div className="absolute inset-0 bg-white" />
-				{/* Background image layer (layered on top, hidden if error) */}
-				{backgroundImage && !imageError && (
-					<img
-						src={getOptimizedImageUrl(backgroundImage, { width: 1920 })}
-						alt=""
-						className={`absolute inset-0 size-full object-cover`}
-						onError={() => setImageError(true)}
-					/>
-				)}
-
-				{/* Content layer */}
-				<div
-					className={`
-						relative flex w-full items-center justify-center p-4
-						sm:p-8
-					`}
+				<p
+					className="
+						flex items-center justify-center gap-4 text-[clamp(1rem,1.5vw,1.8rem)]
+						font-bold text-ink-2
+					"
 				>
-					<div
-						className={cn(
-							`
-								rounded-lg px-6 py-4
-								sm:px-10 sm:py-6
-							`,
-							backgroundImage && !imageError && `border-4 border-black bg-white/75 shadow-brutal-sm backdrop-blur-sm`,
-						)}
-					>
-						<h2
-							className={`
-								text-center text-3xl font-bold text-black
-								sm:text-5xl
-							`}
-						>
-							{questionText}
-						</h2>
-					</div>
-				</div>
-			</div>
-			<motion.div layout transition={{ layout: { duration: 0.25, ease: [0.25, 0.1, 0.25, 1] } }} className="overflow-hidden">
-				<AnimatePresence mode="popLayout" initial={false}>
-					{isReading ? (
-						<motion.div
-							key="reading"
-							initial={{ opacity: 0 }}
-							animate={{ opacity: 1 }}
-							exit={{ opacity: 0 }}
-							transition={{ duration: 0.12 }}
+					ข้อที่ {questionIndex + 1} จาก {totalQuestions}
+					{isDoublePoints && (
+						<span
 							className="
-								flex items-center justify-center py-12
-								sm:py-16
+								flex items-center gap-1.5 rounded-full bg-gold px-4 py-0.5 text-white
 							"
 						>
-							<ReadingCountdownBar progress={readingProgress} variant="host" />
-						</motion.div>
+							<Sparkles className="size-[1.1em]" aria-hidden="true" />
+							คะแนน 2 เท่า
+						</span>
+					)}
+				</p>
+				<h2
+					className="
+						mt-1 line-clamp-3 text-[clamp(1.8rem,3.4vw,4.2rem)] leading-tight
+						font-extrabold
+					"
+				>
+					{questionText}
+				</h2>
+			</section>
+
+			{/* Timer, picture, answered count */}
+			<div
+				className="
+					flex min-h-0 grow items-center justify-between gap-[2vw] px-[1.5vw]
+				"
+			>
+				<div
+					role="timer"
+					aria-label={`${isReading ? 'เวลาอ่าน' : 'เหลือเวลา'} ${seconds} วินาที`}
+					className={cn(
+						`
+							relative flex aspect-square h-[clamp(5rem,17vh,10rem)] raised flex-col
+							items-center justify-center rounded-full text-white transition-colors
+						`,
+						toneBg,
+						toneEdge,
+					)}
+				>
+					<span
+						className="
+							font-numeric text-[clamp(2.4rem,8vh,5rem)] leading-none font-extrabold
+							tabular-nums
+						"
+					>
+						{seconds}
+					</span>
+					<span className="text-[clamp(0.8rem,1.6vh,1.2rem)] font-bold opacity-90">{isReading ? 'อ่าน' : 'วินาที'}</span>
+					<svg className="absolute inset-[-10px] size-[calc(100%+20px)] -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+						<circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="4" className="text-ink" />
+						<circle
+							cx="50"
+							cy="50"
+							r="47"
+							fill="none"
+							strokeWidth="4"
+							strokeLinecap="round"
+							pathLength={100}
+							strokeDasharray={`${timerTotal > 0 ? Math.min(1, timerMs / timerTotal) * 100 : 0} 100`}
+							className={cn('transition-[stroke-dasharray] duration-100 ease-linear', {
+								'stroke-orange': tone === 'orange',
+								'stroke-red': tone === 'red',
+								'stroke-gold': tone === 'gold',
+								'stroke-green': tone === 'green',
+							})}
+						/>
+					</svg>
+				</div>
+
+				<div className="flex h-full min-h-0 grow items-center justify-center">
+					{hasImage ? (
+						<img
+							src={getOptimizedImageUrl(backgroundImage, { width: 1280 })}
+							alt=""
+							className="h-full max-h-[30vh] rounded-3xl object-contain"
+							onError={() => setImageError(true)}
+						/>
 					) : (
 						<motion.div
-							key="options"
-							initial={{ opacity: 0 }}
-							animate={{ opacity: 1 }}
-							transition={{ duration: 0.15 }}
-							className={`
-								grid grid-cols-1 gap-2
-								sm:gap-4
-								md:grid-cols-2
-							`}
+							key={questionIndex}
+							initial={{ scale: 0, rotate: -20 }}
+							animate={{ scale: 1, rotate: 0 }}
+							transition={{ type: 'spring', stiffness: 260, damping: 15 }}
 						>
-							{options.map((option, index) => (
-								<motion.div
-									key={index}
-									initial={{ opacity: 0, scale: 0.92 }}
-									animate={{ opacity: 1, scale: 1 }}
-									transition={{
-										duration: 0.25,
-										delay: index * 0.06,
-										ease: 'backOut',
-									}}
-									className={cn(
-										`
-											flex items-center rounded-xl border-4 border-black p-4 text-xl
-											font-bold shadow-brutal-sm
-											sm:p-6 sm:text-3xl
-										`,
-										shapeColors[index],
-									)}
-								>
-									<svg
-										viewBox="0 0 24 24"
-										className={`
-											mr-4 size-8 fill-current stroke-black/35 stroke-3 text-white
-											drop-shadow-lg [paint-order:stroke]
-											sm:size-12
-										`}
-									>
-										<path d={shapePaths[index]} />
-									</svg>
-									<span>{option}</span>
-								</motion.div>
-							))}
+							<FoodAvatar avatar={questionArt(questionIndex)} size={170} className="size-[clamp(6rem,22vh,12rem)]! [&>svg]:size-full" />
 						</motion.div>
 					)}
-				</AnimatePresence>
-			</motion.div>
+				</div>
+
+				<div className="w-[clamp(7rem,14vw,14rem)] text-center">
+					<p
+						className="
+							font-numeric text-[clamp(2.6rem,8vh,5rem)] leading-none font-extrabold
+							tabular-nums
+						"
+					>
+						{answeredCount}
+					</p>
+					<p className="mt-1 text-[clamp(1rem,1.5vw,1.6rem)] font-bold text-ink-2">ตอบแล้ว จาก {totalPlayers}</p>
+				</div>
+			</div>
+
+			{/* Answers: 2 x 2 raised tiles */}
+			<div
+				className="
+					grid h-[36vh] shrink-0 grid-cols-2 grid-rows-2 gap-x-[1.4vw] gap-y-[2.2vh]
+					pb-[0.8vh]
+				"
+			>
+				{options.map((option, index) => (
+					<motion.div
+						key={index}
+						initial={{ opacity: 0, y: 20, scale: 0.95 }}
+						animate={{ opacity: isReading ? 0.3 : 1, y: 0, scale: 1 }}
+						transition={{ type: 'spring', stiffness: 300, damping: 22, delay: isReading ? 0 : index * 0.07 }}
+						className={cn(
+							`
+								flex min-h-0 raised items-center gap-[1.5vw] rounded-[26px] px-[2vw]
+								text-white
+							`,
+							shapeColors[index],
+						)}
+					>
+						<span
+							className="
+								w-[1.2em] shrink-0 text-center text-[clamp(2rem,4.5vh,4rem)] font-bold
+							"
+						>
+							{optionLetters[index]}
+						</span>
+						<span
+							className="
+								line-clamp-3 text-[clamp(1.3rem,2.3vw,3rem)] leading-tight font-bold
+							"
+						>
+							{isReading ? '' : option}
+						</span>
+					</motion.div>
+				))}
+			</div>
 		</div>
 	);
 }

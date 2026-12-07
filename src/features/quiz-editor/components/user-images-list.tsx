@@ -34,9 +34,9 @@ export function UserImagesList({ userId, selectedImage, onSelectImage }: UserIma
 			{ userId, imageId },
 			{
 				onSuccess: () => {
-					toast.success('Image deleted');
+					toast.success('ลบรูปแล้ว');
 				},
-				onError: (error) => toast.error(error.message || 'Failed to delete image'),
+				onError: (error) => toast.error(error.message || 'ลบรูปไม่สำเร็จ'),
 			},
 		);
 	};
@@ -47,7 +47,7 @@ export function UserImagesList({ userId, selectedImage, onSelectImage }: UserIma
 
 	return (
 		<div className="space-y-2">
-			<h4 className="text-sm font-medium text-muted-foreground">AI Generated</h4>
+			<h4 className="text-sm font-medium text-muted-foreground">รูปจาก AI</h4>
 			<div className="grid grid-cols-3 gap-2">
 				{aiImages.map((img) => (
 					<div key={img.id} className="group relative">

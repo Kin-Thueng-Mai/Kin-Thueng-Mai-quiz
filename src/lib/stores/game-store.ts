@@ -59,7 +59,7 @@ export const useGameStore = create<GameStoreState>()(
 				}),
 		}),
 		{
-			name: 'timoot-player-session',
+			name: 'kin-quiz-player-session',
 			storage: createJSONStorage(() => localStorage),
 		},
 	),

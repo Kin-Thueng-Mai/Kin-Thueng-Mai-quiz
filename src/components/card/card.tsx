@@ -4,17 +4,7 @@ import { cn } from '@/lib/utilities';
 
 export function Card({ className, ref, ...properties }: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }) {
 	return (
-		<div
-			ref={ref}
-			className={cn(
-				`
-					rounded-xl border-2 border-black bg-white text-card-foreground
-					shadow-brutal transition-all duration-75 ease-out
-				`,
-				className,
-			)}
-			{...properties}
-		/>
+		<div ref={ref} className={cn(`rounded-3xl border border-line bg-white text-card-foreground shadow-card`, className)} {...properties} />
 	);
 }
 Card.displayName = 'Card';

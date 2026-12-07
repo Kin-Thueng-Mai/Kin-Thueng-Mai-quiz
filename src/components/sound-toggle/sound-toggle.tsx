@@ -25,12 +25,12 @@ export function SoundToggle({ className, onToggle }: SoundToggleProperties) {
 	const icon = isBlocked ? (
 		<VolumeOff className="size-5 text-red" />
 	) : isMuted ? (
-		<VolumeX className="size-5 text-black" />
+		<VolumeX className="size-5 text-ink" />
 	) : (
-		<Volume2 className="size-5 text-black" />
+		<Volume2 className="size-5 text-ink" />
 	);
 
-	const ariaLabel = isBlocked ? 'Enable sounds' : 'Mute sounds';
+	const ariaLabel = isBlocked ? 'เปิดเสียง' : 'ปิดเสียง';
 
 	const handlePressedChange = () => {
 		if (!isBlocked) {
@@ -46,7 +46,7 @@ export function SoundToggle({ className, onToggle }: SoundToggleProperties) {
 				size="icon"
 				className={cn(
 					`
-						rounded-full border border-black bg-muted shadow-md backdrop-blur-xs
+						rounded-full border border-line bg-muted shadow-md backdrop-blur-xs
 						hover:scale-105
 						active:scale-95
 					`,

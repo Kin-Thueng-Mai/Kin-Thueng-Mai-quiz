@@ -25,12 +25,39 @@
 	}
 }
 
+@font-face {
+	font-family: 'Anuphan';
+	src: url('/fonts/anuphan-thai.woff2') format('woff2');
+	font-weight: 100 700;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Kanit';
+	src: url('/fonts/kanit-800i-thai.woff2') format('woff2');
+	font-weight: 800;
+	font-style: italic;
+	font-display: swap;
+	unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+	font-family: 'Kanit';
+	src: url('/fonts/kanit-800i-latin.woff2') format('woff2');
+	font-weight: 800;
+	font-style: italic;
+	font-display: swap;
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212,
+		U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
 	--color-*: initial;
 
-	--font-sans: 'Urbanist', ui-sans-serif, system-ui, sans-serif;
-	--font-display: 'Dela Gothic One', system-ui, sans-serif;
-	--font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+	--font-sans: 'Anuphan', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
+	--font-display: 'Anuphan', 'Noto Sans Thai', system-ui, sans-serif;
+	--font-wordmark: 'Kanit', 'Anuphan', system-ui, sans-serif;
+	--font-mono: 'Anuphan', ui-sans-serif, system-ui, sans-serif;
+	--font-numeric: 'Anuphan', ui-sans-serif, system-ui, sans-serif;
 
 	--color-background: hsl(var(--background));
 	--color-foreground: hsl(var(--foreground));
@@ -47,20 +74,27 @@
 	--color-destructive: hsl(var(--destructive));
 	--color-destructive-foreground: hsl(var(--destructive-foreground));
 
-	--color-black: #000;
+	--color-black: #36261e;
+	/* กินถึงไหม app tokens (Kin-Thueng-Mai-app/src/app/globals.css) */
+	--color-ink: #36261e;
+	--color-ink-2: #84746a;
+	--color-line: #e9dfd3;
+	--color-cream: #faf6f0;
+	--color-surface-2: #f3ebe1;
+	--color-brand-soft: #ffe8d6;
 	--color-white: #fff;
 
 	/* Base Colors */
-	--color-orange: #f48120;
-	--color-gold: #faad3f;
-	--color-zinc: #232426;
-	--color-coral: #ff6b4a;
-	--color-blue: #60a5fa;
+	--color-orange: #e66a2b;
+	--color-gold: #d99a26;
+	--color-zinc: #4a362b;
+	--color-coral: #c9846a;
+	--color-blue: #5b9bd5;
 	--color-purple: #c084fc;
 	--color-pink: #f472b6;
-	--color-yellow: #fae315;
+	--color-yellow: #f2c14e;
 	--color-red: #ef4444;
-	--color-green: #19c056;
+	--color-green: #6f9a3a;
 
 	/* Light Variants (20% opacity on white) */
 	--color-orange-light: color-mix(in srgb, var(--color-orange) 20%, white);
@@ -184,18 +218,19 @@
 @layer base {
 	:root {
 		/* Core Colors */
-		--background: 0 0% 100%;
-		--foreground: 0 0% 3.9%;
-		--primary: 0 0% 9%;
-		--primary-foreground: 0 0% 98%;
-		--muted: 0 0% 96.1%;
-		--muted-foreground: 0 0% 45.1%;
-		--border: 0 0% 89.8%;
-		--ring: 0 0% 3.9%;
+		/* กินถึงไหม: cream page, ink text */
+		--background: 36 50% 96%;
+		--foreground: 21 29% 16%;
+		--primary: 21 29% 16%;
+		--primary-foreground: 36 50% 96%;
+		--muted: 34 38% 91%;
+		--muted-foreground: 22 15% 40%;
+		--border: 33 33% 87%;
+		--ring: 21 29% 16%;
 		--card: 0 0% 100%;
-		--card-foreground: 0 0% 3.9%;
+		--card-foreground: 21 29% 16%;
 		--popover: 0 0% 100%;
-		--popover-foreground: 0 0% 3.9%;
+		--popover-foreground: 21 29% 16%;
 		--destructive: 0 84.2% 60.2%;
 		--destructive-foreground: 0 0% 98%;
 	}
@@ -235,68 +270,107 @@
 
 	body {
 		@apply bg-background text-foreground;
-		font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+
 		text-rendering: optimizeLegibility;
 		overscroll-behavior: none;
 	}
 
 	html:has([data-player-mode='true']),
 	body:has([data-player-mode='true']) {
-		background-color: black;
+		background-color: var(--color-cream);
 	}
 }
 
+@utility shadow-card {
+	box-shadow: 0 2px 10px rgba(54, 38, 30, 0.05);
+}
+
+/* Raised surface with a solid bottom edge; pushes down when pressed. Edge colour: --raised-edge */
+@utility raised {
+	box-shadow: 0 6px 0 var(--raised-edge, rgba(0, 0, 0, 0.16));
+	transition:
+		transform 90ms ease-out,
+		box-shadow 90ms ease-out,
+		background-color 150ms;
+	&:active:not(:disabled, [aria-disabled='true']) {
+		transform: translateY(4px);
+		box-shadow: 0 2px 0 var(--raised-edge, rgba(0, 0, 0, 0.16));
+	}
+}
+
+/* Same edge, smaller (chips, list rows) */
+@utility raised-sm {
+	box-shadow: 0 4px 0 var(--raised-edge, rgba(0, 0, 0, 0.08));
+}
+
+/* Brand background: colour (--pattern-color) with two soft circles and a dot grid */
+@utility bg-pattern {
+	background:
+		radial-gradient(circle at 12% 8%, rgb(255 255 255 / 0.13) 0 16rem, transparent 16.05rem),
+		radial-gradient(circle at 105% 95%, rgb(0 0 0 / 0.1) 0 24rem, transparent 24.05rem),
+		radial-gradient(rgb(255 255 255 / 0.13) 1.6px, transparent 1.7px) 0 0 / 22px 22px,
+		var(--pattern-color, var(--color-orange));
+}
+
+@utility shadow-float {
+	box-shadow: 0 12px 32px -12px rgba(54, 38, 30, 0.22);
+}
+
+@utility shadow-brand {
+	box-shadow: 0 8px 18px -8px rgba(230, 106, 43, 0.55);
+}
+
 @utility shadow-brutal {
-	--tw-shadow: 0 4px 0 0 rgba(0, 0, 0, 1), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 2px 8px rgba(54, 38, 30, 0.06), 0 1px 2px rgba(54, 38, 30, 0.04);
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-* {
-	--tw-shadow: 0 4px 0 0 --value(--color-*), inset 0 0 0 0 transparent;
-	--tw-shadow: 0 4px 0 0 --value([color]), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 4px 14px -6px --value(--color-*), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 4px 14px -6px --value([color]), inset 0 0 0 0 transparent;
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-sm {
-	--tw-shadow: 0 2px 0 0 rgba(0, 0, 0, 1), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 1px 3px rgba(54, 38, 30, 0.06);
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-sm-* {
-	--tw-shadow: 0 2px 0 0 --value(--color-*), inset 0 0 0 0 transparent;
-	--tw-shadow: 0 2px 0 0 --value([color]), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 2px 8px -6px --value(--color-*), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 2px 8px -6px --value([color]), inset 0 0 0 0 transparent;
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-lg {
-	--tw-shadow: 0 8px 0 0 rgba(0, 0, 0, 1), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 12px 32px -8px rgba(54, 38, 30, 0.22);
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-lg-* {
-	--tw-shadow: 0 8px 0 0 --value(--color-*), inset 0 0 0 0 transparent;
-	--tw-shadow: 0 8px 0 0 --value([color]), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 8px 24px -6px --value(--color-*), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 8px 24px -6px --value([color]), inset 0 0 0 0 transparent;
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-xl {
-	--tw-shadow: 0 12px 0 0 rgba(0, 0, 0, 1), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 18px 40px -10px rgba(54, 38, 30, 0.26);
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-xl-* {
-	--tw-shadow: 0 12px 0 0 --value(--color-*), inset 0 0 0 0 transparent;
-	--tw-shadow: 0 12px 0 0 --value([color]), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 12px 32px -6px --value(--color-*), inset 0 0 0 0 transparent;
+	--tw-shadow: 0 12px 32px -6px --value([color]), inset 0 0 0 0 transparent;
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-inset {
-	--tw-shadow: 0 0 0 0 transparent, inset 0 3px 0 0 rgba(0, 0, 0, 0.25);
+	--tw-shadow: 0 0 0 0 transparent, inset 0 1px 2px 0 rgba(54, 38, 30, 0.06);
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
 @utility shadow-brutal-inset-sm {
-	--tw-shadow: 0 0 0 0 transparent, inset 0 2px 0 0 rgba(0, 0, 0, 0.2);
+	--tw-shadow: 0 0 0 0 transparent, inset 0 1px 2px 0 rgba(54, 38, 30, 0.05);
 	box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 
@@ -369,5 +443,42 @@
 			0 0 0 2px var(--color-background),
 			0 0 0 4px var(--color-ring);
 		opacity: 1;
+	}
+}
+
+/* Poster lettering for the "กินถึงไหม" wordmark (same as the main app) */
+@utility wordmark {
+	font-family: var(--font-wordmark);
+	font-weight: 800;
+	font-style: italic;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+	transform: skewX(-6deg);
+	display: inline-block;
+}
+
+/* App-style headings: Anuphan bold, upright */
+@layer base {
+	/* Everything you can click shows the hand cursor (Tailwind v4 leaves buttons on the arrow) */
+	button:not(:disabled),
+	[role='button']:not([aria-disabled='true']),
+	[role='radio'],
+	[role='tab'],
+	a[href],
+	label[for],
+	select,
+	summary,
+	input[type='checkbox'],
+	input[type='radio'] {
+		cursor: pointer;
+	}
+	button:disabled {
+		cursor: not-allowed;
+	}
+
+	h1,
+	h2,
+	h3 {
+		letter-spacing: -0.01em;
 	}
 }

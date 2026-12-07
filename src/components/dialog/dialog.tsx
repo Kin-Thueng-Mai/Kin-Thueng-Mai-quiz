@@ -18,7 +18,7 @@ const OVERLAY_CLASS_NAME = `
 
 const CONTENT_CLASS_NAME = `
 	relative grid w-full max-w-[calc(100vw-2rem)] gap-4 rounded-xl
-	border-4 border-black bg-white p-6
+	border border-line bg-white p-6
 	sm:max-w-lg
 `;
 
@@ -148,7 +148,7 @@ export function DialogHeader({ className, children, ...properties }: React.HTMLA
 			</div>
 			<DialogPrimitive.Close className={cn(buttonVariants({ variant: 'subtle', size: 'icon' }), 'shrink-0')}>
 				<X className="size-4" />
-				<span className="sr-only">Close</span>
+				<span className="sr-only">ปิด</span>
 			</DialogPrimitive.Close>
 		</div>
 	);

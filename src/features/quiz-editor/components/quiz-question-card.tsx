@@ -138,7 +138,7 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 	return (
 		<Card key={id}>
 			<CardHeader className="flex flex-row flex-wrap items-center gap-2">
-				<CardTitle className="order-1">Question {index + 1}</CardTitle>
+				<CardTitle className="order-1">ข้อที่ {index + 1}</CardTitle>
 				<div
 					className={`
 						order-2 ml-auto flex items-center gap-1 border-l pl-2
@@ -184,15 +184,13 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 						</AlertDialogTrigger>
 						<AlertDialogContent>
 							<AlertDialogHeader>
-								<AlertDialogTitle className="whitespace-nowrap">Delete Question {index + 1}?</AlertDialogTitle>
-								<AlertDialogDescription>
-									You have unsaved changes. Are you sure you want to delete this question? Your changes will be lost.
-								</AlertDialogDescription>
+								<AlertDialogTitle className="whitespace-nowrap">ลบข้อที่ {index + 1}?</AlertDialogTitle>
+								<AlertDialogDescription>ต้องการลบข้อนี้ใช่ไหม สิ่งที่แก้ไว้จะหายไป</AlertDialogDescription>
 							</AlertDialogHeader>
 							<AlertDialogFooter>
-								<AlertDialogCancel>Cancel</AlertDialogCancel>
+								<AlertDialogCancel>ยกเลิก</AlertDialogCancel>
 								<AlertDialogAction onClick={() => remove(index)} variant="danger">
-									Delete
+									ลบ
 								</AlertDialogAction>
 							</AlertDialogFooter>
 						</AlertDialogContent>
@@ -226,7 +224,7 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 								) : (
 									<span className="flex items-center gap-1.5" aria-hidden="true">
 										<ImageIcon className="size-4" />
-										Image
+										รูปพื้นหลัง
 									</span>
 								)}
 							</Button>
@@ -239,7 +237,7 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 							<Toggle pressed={field.value} onPressedChange={field.onChange} variant="subtle" size="sm" aria-label="Double points">
 								<Zap className={cn('size-4 shrink-0', field.value && 'fill-current')} aria-hidden="true" />
 								<span className="whitespace-nowrap" aria-hidden="true">
-									2× Points
+									คะแนน 2 เท่า
 								</span>
 							</Toggle>
 						)}
@@ -248,12 +246,12 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 			</CardHeader>
 			<CardContent className="space-y-4">
 				<div>
-					<Label htmlFor={`q${index}-text`}>Question Text</Label>
+					<Label htmlFor={`q${index}-text`}>คำถาม</Label>
 					<div className="relative">
 						<Input
 							{...register(`questions.${index}.text`)}
 							id={`q${index}-text`}
-							placeholder="What is...?"
+							placeholder="พิมพ์คำถาม"
 							maxLength={LIMITS.QUESTION_TEXT_MAX}
 							className="pr-16"
 							aria-describedby={errors.questions?.[index]?.text ? `q${index}-text-error` : undefined}
@@ -272,7 +270,7 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 					}
 				>
 					<legend id={`q${index}-answers-label`} className="text-sm leading-none font-medium">
-						Answers
+						ตัวเลือก (กดวงกลมหน้าคำตอบที่ถูก)
 					</legend>
 					{/*
 						CSS Grid layout with RadioGroup component:
@@ -360,7 +358,7 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 												};
 											})()}
 											id={`q${index}o${oIndex}-input`}
-											placeholder={`Option ${oIndex + 1}`}
+											placeholder={`ตัวเลือก ${oIndex + 1}`}
 											maxLength={LIMITS.OPTION_TEXT_MAX}
 											className="pr-14"
 											aria-label={`Answer option ${oIndex + 1} text`}
@@ -393,7 +391,7 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 					/>
 					{(errors.questions?.[index]?.options || errors.questions?.[index]?.correctAnswerIndex) && (
 						<div id={`q${index}-answers-error`} role="alert" className="mt-1 space-y-1">
-							{errors.questions?.[index]?.options && <p className="text-sm text-red">Each option must have text.</p>}
+							{errors.questions?.[index]?.options && <p className="text-sm text-red">ทุกตัวเลือกต้องมีข้อความ</p>}
 							{errors.questions?.[index]?.correctAnswerIndex && (
 								<p className="text-sm text-red">{errors.questions[index]?.correctAnswerIndex?.message}</p>
 							)}
@@ -403,9 +401,26 @@ export function QuizQuestionCard({ index, id, move, remove, isFirst, isLast, onO
 				<div className="flex w-full justify-center">
 					{optionFields.length < LIMITS.OPTIONS_MAX && (
 						<Button type="button" variant="subtle" onClick={addOption}>
-							<PlusCircle className="mr-2 size-4" /> Add Option
+							<PlusCircle className="mr-2 size-4" /> เพิ่มตัวเลือก
 						</Button>
 					)}
+				</div>
+				<div>
+					<Label htmlFor={`q${index}-explanation`}>คำอธิบายหลังเฉลย (รู้ไหม)</Label>
+					<textarea
+						{...register(`questions.${index}.explanation`)}
+						id={`q${index}-explanation`}
+						rows={2}
+						placeholder="ทำไมข้อนี้ถูก สั้นๆ 1-2 บรรทัด"
+						maxLength={LIMITS.EXPLANATION_MAX}
+						className="
+							mt-1 w-full resize-y rounded-lg border border-line bg-white px-4 py-2
+							text-base font-medium
+							placeholder:text-muted-foreground
+							focus:ring-2 focus:ring-orange/40 focus:ring-offset-2
+							focus:outline-hidden
+						"
+					/>
 				</div>
 			</CardContent>
 		</Card>

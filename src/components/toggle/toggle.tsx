@@ -10,10 +10,10 @@ import { cn } from '@/lib/utilities';
 // ============================================================================
 
 const TOGGLE_ON_CLASS_NAME = `
-	data-[pressed]:border-black data-[pressed]:bg-orange
-	data-[pressed]:text-black data-[pressed]:shadow-brutal-inset
+	data-[pressed]:border-line data-[pressed]:bg-orange
+	data-[pressed]:text-black data-[pressed]:
 	data-[pressed]:hover:translate-y-0 data-[pressed]:hover:bg-orange/90
-	data-[pressed]:hover:shadow-brutal-inset
+	data-[pressed]:hover:
 	data-[pressed]:active:translate-y-0.5
 `;
 

@@ -15,7 +15,7 @@ import {
 	AlertDialogTitle,
 } from '@/components/alert-dialog';
 import { Button } from '@/components/button';
-import { SoundToggle } from '@/components/sound-toggle';
+import { MusicToggle, SoundToggle } from '@/components/sound-toggle';
 import { Spinner } from '@/components/spinner/spinner';
 import { toast } from '@/components/toast';
 import { useGameWebSocket } from '@/features/game/hooks/use-game-web-socket';
@@ -240,32 +240,23 @@ export function HostPage() {
 
 	// Show error immediately for missing secret (before loading check)
 	if (hasMissingSecret || (error && connectionState !== 'connected')) {
-		const errorTitle = hasMissingSecret ? 'Session Expired' : 'Access Denied';
-		const errorMessage = hasMissingSecret
-			? 'Your host session for this game was not found. This can happen if you cleared your browser data or are using a different browser.'
-			: 'Unable to connect as host. The game may have ended or your session is no longer valid.';
+		const errorTitle = hasMissingSecret ? 'หมดเวลาเชื่อมต่อ' : 'เข้าไม่ได้';
+		const errorMessage = hasMissingSecret ? 'ไม่พบสิทธิ์ผู้จัดของเกมนี้ ลองเปิดจากเครื่องและเบราว์เซอร์เดิม' : 'เชื่อมต่อในฐานะผู้จัดไม่ได้ เกมอาจจบไปแล้ว';
 
 		return (
 			<HostPageLayout variant="center">
 				<div
-					className={`
-						relative flex flex-col items-center rounded-xl border-4 border-black
-						bg-red/10 p-8 shadow-brutal-lg
-					`}
+					className="
+						relative flex flex-col items-center rounded-3xl border border-line
+						bg-white p-8 shadow-float
+					"
 				>
-					<div
-						className={`
-							mb-4 flex size-20 items-center justify-center rounded-full border-2
-							border-black bg-red shadow-brutal
-						`}
-					>
-						<ShieldAlert className="size-10 text-white" />
-					</div>
-					<h1 className="mb-2 font-display text-3xl font-bold text-red">{errorTitle}</h1>
-					<p className="mb-6 max-w-md text-center font-medium text-red">{errorMessage}</p>
+					<ShieldAlert className="mb-4 size-16 text-red" aria-hidden="true" />
+					<h1 className="mb-2 text-3xl font-bold text-ink">{errorTitle}</h1>
+					<p className="mb-6 max-w-md text-center text-lg text-ink-2">{errorMessage}</p>
 					<Button asChild variant="link">
-						<Link to="/" viewTransition>
-							Return to Home
+						<Link to="/host" viewTransition>
+							กลับหน้าแรก
 						</Link>
 					</Button>
 				</div>
@@ -286,17 +277,13 @@ export function HostPage() {
 	return (
 		<HostPageLayout>
 			<Helmet>
-				<title>Host Game - Timoot</title>
+				<title>ผู้จัดเกม - กินถึงไหม ควิซ</title>
 				{preloadBackgroundImage && <link rel="preload" as="image" href={preloadBackgroundImage} fetchPriority="low" />}
 			</Helmet>
 			{/* Sound toggle button - fixed position, responsive spacing */}
-			<div
-				className="
-					fixed top-2 left-2 z-40
-					sm:top-4 sm:left-4
-				"
-			>
+			<div className="fixed bottom-3 left-3 z-40 flex gap-2">
 				<SoundToggle onToggle={handleAudioInit} />
+				<MusicToggle onToggle={initAudio} />
 			</div>
 
 			<AnimatePresence mode="wait">
@@ -306,7 +293,7 @@ export function HostPage() {
 					animate={{ opacity: 1, scale: 1 }}
 					exit={{ opacity: 0, scale: 0.95 }}
 					transition={{ duration: 0.15, ease: 'easeOut' }}
-					className="relative flex grow flex-col"
+					className="relative flex min-h-0 grow flex-col"
 				>
 					<HostGameProvider
 						gameState={gameState}
@@ -340,13 +327,13 @@ export function HostPage() {
 			<AlertDialog open={blocker.state === 'blocked'}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle className="whitespace-nowrap text-red">Leave Game?</AlertDialogTitle>
-						<AlertDialogDescription>Are you sure you want to leave the game?</AlertDialogDescription>
+						<AlertDialogTitle className="whitespace-nowrap text-red">ออกจากเกม?</AlertDialogTitle>
+						<AlertDialogDescription>ต้องการออกจากเกมใช่ไหม</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel onClick={() => blocker.reset?.()}>Stay in Game</AlertDialogCancel>
+						<AlertDialogCancel onClick={() => blocker.reset?.()}>อยู่ต่อ</AlertDialogCancel>
 						<AlertDialogAction onClick={() => blocker.proceed?.()} variant="danger">
-							Leave Game
+							ออกจากเกม
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

@@ -1,3 +1,4 @@
+import { Gamepad2, KeyRound, SearchX, UserX, Users } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useBlocker, useSearchParams } from 'react-router-dom';
@@ -24,6 +25,7 @@ import { PlayerPageLayout } from '@/features/game/player/player-page-layout';
 import { useSound } from '@/hooks/sound/use-sound';
 import { useViewTransitionNavigate } from '@/hooks/ui/use-view-transition-navigate';
 import { useGameStore } from '@/lib/stores/game-store';
+import { useProfileStore } from '@/lib/stores/profile-store';
 import { ErrorCode } from '@shared/errors';
 import { createMachine } from '@shared/fsm';
 import { isGamePhaseActive } from '@shared/phase-rules';
@@ -74,6 +76,7 @@ export function PlayerPage() {
 	const storedPlayerId = useGameStore((s) => s.playerId);
 	const storedPlayerToken = useGameStore((s) => s.playerToken);
 	const nickname = useGameStore((s) => s.nickname);
+	const profileAvatar = useProfileStore((s) => s.avatar);
 	const setSession = useGameStore((s) => s.setSession);
 	const clearSession = useGameStore((s) => s.clearSession);
 
@@ -105,6 +108,8 @@ export function PlayerPage() {
 	const [totalScore, setTotalScore] = useState<number | undefined>(() => (storedPlayerId ? undefined : 0));
 	// Track if we've done the initial score sync for reconnecting players
 	const [hasInitialScoreSync, setHasInitialScoreSync] = useState(!storedPlayerId);
+	// Right or wrong per question on this phone, for the streak badge and the end screen
+	const [answerHistory, setAnswerHistory] = useState<Record<number, boolean>>({});
 	const { playSound } = useSound();
 
 	// Clear old session if joining a different game (side effect only, no state updates)
@@ -215,15 +220,17 @@ export function PlayerPage() {
 			return;
 		}
 
-		if (gameState.phase === 'REVEAL' && gameState.playerResult && processedRevealReference.current !== gameState.questionIndex) {
+		if (gameState.phase === 'REVEAL' && processedRevealReference.current !== gameState.questionIndex) {
 			processedRevealReference.current = gameState.questionIndex;
-			const scoreToAdd = gameState.playerResult.score;
-			const isCorrect = gameState.playerResult.isCorrect;
+			const questionIndex = gameState.questionIndex;
+			const scoreToAdd = gameState.playerResult?.score ?? 0;
+			const isCorrect = gameState.playerResult?.isCorrect ?? false;
 			// Defer setState to avoid synchronous cascading render
 			requestAnimationFrame(() => {
 				setTotalScore((previous) => (previous ?? 0) + scoreToAdd);
+				setAnswerHistory((previous) => ({ ...previous, [questionIndex]: isCorrect }));
 			});
-			playSound(isCorrect ? 'correct' : 'incorrect');
+			if (gameState.playerResult) playSound(isCorrect ? 'correct' : 'incorrect');
 		}
 	}, [gameState.phase, gameState.playerResult, gameState.questionIndex, playSound]);
 
@@ -258,11 +265,11 @@ export function PlayerPage() {
 	}, [isGameActive]);
 
 	const handleJoin = useCallback(
-		(name: string) => {
+		(name: string, avatar: string) => {
 			if (!name.trim() || !urlGameId) return;
 			pendingNicknameReference.current = name; // Update ref immediately
 			setCurrentNickname(name);
-			join(name);
+			join(name, avatar);
 			playSound('join');
 			// Session will be saved in handleConnected when server confirms with playerId
 		},
@@ -278,6 +285,9 @@ export function PlayerPage() {
 
 	// Use tracked total score (updates on reveal, syncs with leaderboard when available)
 	const myScore = totalScore;
+	const correctCount = Object.values(answerHistory).filter(Boolean).length;
+	let streak = 0;
+	for (let index = gameState.questionIndex; answerHistory[index] === true; index--) streak++;
 
 	const isSpinnerVisible = view === 'LOADING' || (view === 'GAME' && connectionState === 'connecting');
 
@@ -304,13 +314,9 @@ export function PlayerPage() {
 
 		if (view === 'GAME_IN_PROGRESS') {
 			return (
-				<PlayerError
-					emoji="🎮"
-					title="Game Already In Progress"
-					description="Sorry, this game has already started. You can wait for the next round or join a different game."
-				>
-					<Button variant="dark-subtle" onClick={() => navigate('/')}>
-						Back to Home
+				<PlayerError icon={Gamepad2} title="เกมเริ่มไปแล้ว" description="เกมนี้เริ่มไปแล้ว รอรอบถัดไปหรือเข้าเกมอื่น">
+					<Button variant="subtle" onClick={() => navigate('/')}>
+						กลับหน้าแรก
 					</Button>
 				</PlayerError>
 			);
@@ -318,13 +324,9 @@ export function PlayerPage() {
 
 		if (view === 'ROOM_NOT_FOUND') {
 			return (
-				<PlayerError
-					emoji="🔍"
-					title="Game Not Found"
-					description="We couldn't find a game with that code. It may have ended or the link might be incorrect."
-				>
-					<Button variant="dark-subtle" onClick={() => navigate('/')}>
-						Back to Home
+				<PlayerError icon={SearchX} title="ไม่พบเกมนี้" description="ไม่พบเกมจากรหัสนี้ เกมอาจจบแล้วหรือลิงก์ไม่ถูกต้อง">
+					<Button variant="subtle" onClick={() => navigate('/')}>
+						กลับหน้าแรก
 					</Button>
 				</PlayerError>
 			);
@@ -332,17 +334,13 @@ export function PlayerPage() {
 
 		if (view === 'SESSION_EXPIRED') {
 			return (
-				<PlayerError
-					emoji="🔑"
-					title="Session Expired"
-					description="Your session could not be restored. This can happen if you cleared your browser data or if too much time has passed. Please rejoin the game with a new nickname."
-				>
+				<PlayerError icon={KeyRound} title="กลับเข้าเกมเดิมไม่ได้" description="กลับเข้าเกมเดิมไม่ได้ เข้าร่วมใหม่ด้วยชื่อใหม่">
 					<div className="flex gap-4">
-						<Button variant="dark-accent" onClick={() => setView('NICKNAME')}>
-							Rejoin Game
+						<Button variant="accent" onClick={() => setView('NICKNAME')}>
+							เข้าร่วมใหม่
 						</Button>
-						<Button variant="dark-subtle" onClick={() => navigate('/')}>
-							Back to Home
+						<Button variant="subtle" onClick={() => navigate('/')}>
+							กลับหน้าแรก
 						</Button>
 					</div>
 				</PlayerError>
@@ -351,13 +349,9 @@ export function PlayerPage() {
 
 		if (view === 'GAME_FULL') {
 			return (
-				<PlayerError
-					emoji="👥"
-					title="Game is Full"
-					description="Sorry, this game has reached the maximum of 100 players. Please try joining a different game or wait for the next round."
-				>
-					<Button variant="dark-subtle" onClick={() => navigate('/')}>
-						Back to Home
+				<PlayerError icon={Users} title="ห้องเต็มแล้ว" description="ห้องนี้ครบจำนวนผู้เล่นแล้ว">
+					<Button variant="subtle" onClick={() => navigate('/')}>
+						กลับหน้าแรก
 					</Button>
 				</PlayerError>
 			);
@@ -365,9 +359,9 @@ export function PlayerPage() {
 
 		if (view === 'REMOVED') {
 			return (
-				<PlayerError emoji="❌" title="Removed from Game" description="You have been removed from the game.">
-					<Button variant="dark-default" onClick={() => navigate('/')}>
-						Back to Home
+				<PlayerError icon={UserX} title="ถูกนำออกจากเกม" description="ผู้จัดนำคุณออกจากเกมแล้ว">
+					<Button variant="default" onClick={() => navigate('/')}>
+						กลับหน้าแรก
 					</Button>
 				</PlayerError>
 			);
@@ -380,6 +374,7 @@ export function PlayerPage() {
 			<PlayerGameProvider
 				gameState={gameState}
 				nickname={currentNickname}
+				avatar={profileAvatar}
 				score={myScore ?? 0}
 				hasInitialScoreSync={hasInitialScoreSync}
 				submittedAnswer={submittedAnswer}
@@ -387,6 +382,8 @@ export function PlayerPage() {
 				onSendEmoji={sendEmoji}
 				answerResult={answerResult}
 				playerId={currentPlayerId}
+				streak={streak}
+				correctCount={correctCount}
 			>
 				<Suspense
 					fallback={
@@ -402,9 +399,9 @@ export function PlayerPage() {
 	};
 
 	return (
-		<PlayerPageLayout variant={view === 'GAME' && !isSpinnerVisible ? 'game' : 'center'}>
+		<PlayerPageLayout variant={view === 'GAME' && !isSpinnerVisible ? 'game' : view === 'NICKNAME' ? 'plain' : 'brand'}>
 			<Helmet>
-				<title>Play - Timoot</title>
+				<title>เล่นเกม - กินถึงไหม ควิซ</title>
 			</Helmet>
 			{renderContent()}
 
@@ -412,13 +409,13 @@ export function PlayerPage() {
 			<AlertDialog open={blocker.state === 'blocked'}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle className="whitespace-nowrap text-red">Leave Game?</AlertDialogTitle>
-						<AlertDialogDescription>Are you sure you want to leave the game?</AlertDialogDescription>
+						<AlertDialogTitle className="whitespace-nowrap text-red">ออกจากเกม?</AlertDialogTitle>
+						<AlertDialogDescription>ต้องการออกจากเกมใช่ไหม</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel onClick={() => blocker.reset?.()}>Stay in Game</AlertDialogCancel>
+						<AlertDialogCancel onClick={() => blocker.reset?.()}>อยู่ต่อ</AlertDialogCancel>
 						<AlertDialogAction onClick={() => blocker.proceed?.()} variant="danger">
-							Leave Game
+							ออกจากเกม
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

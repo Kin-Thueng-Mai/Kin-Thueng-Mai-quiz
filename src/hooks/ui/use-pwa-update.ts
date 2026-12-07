@@ -61,8 +61,8 @@ export function usePwaUpdate() {
 		if (hasNotifiedUpdateReference.current) return;
 		hasNotifiedUpdateReference.current = true;
 
-		toast.info('New version available', {
-			description: 'Tap reload to update the app.',
+		toast.info('มีเวอร์ชันใหม่', {
+			description: 'แตะโหลดใหม่เพื่ออัปเดต',
 			action: {
 				label: 'Reload',
 				onClick: activateUpdate,

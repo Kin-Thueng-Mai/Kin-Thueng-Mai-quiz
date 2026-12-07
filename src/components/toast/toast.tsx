@@ -13,7 +13,7 @@ interface ToastOptions {
 type ToastTone = 'custom' | 'success' | 'error' | 'info' | 'warning';
 
 const toastToneClasses: Record<ToastTone, { container: string; title: string; description: string }> = {
-	custom: { container: 'bg-white', title: 'text-black', description: 'text-muted-foreground' },
+	custom: { container: 'bg-white', title: 'text-ink', description: 'text-muted-foreground' },
 	success: { container: 'bg-green-light', title: 'text-green-dark', description: 'text-green-dark' },
 	error: { container: 'bg-red-light', title: 'text-red-dark', description: 'text-red-dark' },
 	info: { container: 'bg-blue-light', title: 'text-blue-dark', description: 'text-blue-dark' },
@@ -27,8 +27,8 @@ function showToast(tone: ToastTone, title: string, options?: ToastOptions) {
 		<div
 			className={cn(
 				`
-					flex w-full min-w-80 flex-col gap-2 rounded-lg border-2 border-black p-5
-					font-sans shadow-brutal select-none
+					flex w-full min-w-80 flex-col gap-2 rounded-lg border border-line p-5
+					font-sans shadow-card select-none
 				`,
 				toneClasses.container,
 			)}
@@ -43,7 +43,7 @@ function showToast(tone: ToastTone, title: string, options?: ToastOptions) {
 					size="icon"
 					className="size-10 shrink-0 rounded-md"
 					onClick={() => sonnerToast.dismiss(toastId)}
-					aria-label="Dismiss notification"
+					aria-label="ปิดการแจ้งเตือน"
 				>
 					<X className="size-5" />
 				</Button>

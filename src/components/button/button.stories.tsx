@@ -157,7 +157,7 @@ export const AllVariants: Story = {
 				<Button variant="ghost">Ghost</Button>
 				<Button variant="link">Link</Button>
 			</div>
-			<div className="flex flex-wrap gap-2 rounded-lg bg-black p-4">
+			<div className="flex flex-wrap gap-2 rounded-lg bg-ink p-4">
 				<Button variant="dark-default">Dark Default</Button>
 				<Button variant="dark-accent">Dark Accent</Button>
 				<Button variant="dark-subtle">Dark Subtle</Button>

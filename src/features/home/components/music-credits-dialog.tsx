@@ -11,34 +11,29 @@ type MusicCreditsDialogProperties = {
 export function MusicCreditsDialog({ open, onOpenChange }: MusicCreditsDialogProperties) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="overflow-hidden border-4 border-black p-0 sm:max-w-125">
+			<DialogContent className="overflow-hidden border border-line p-0 sm:max-w-125">
 				<div className="bg-orange p-6">
 					<DialogHeader>
 						<DialogTitle
 							className="
 								flex items-center justify-center gap-2 font-display text-2xl font-bold
-								whitespace-nowrap uppercase
+								whitespace-nowrap
 								sm:justify-start
 							"
 						>
 							<Music className="size-6" />
-							Music Credits
+							เครดิตเพลง
 						</DialogTitle>
-						<DialogDescription className="sr-only">List of music tracks and their licenses used in the game.</DialogDescription>
+						<DialogDescription className="sr-only">เพลงที่ใช้ในเกมและสัญญาอนุญาต</DialogDescription>
 					</DialogHeader>
 				</div>
 				<div className="max-h-100 space-y-4 overflow-y-auto p-6">
 					{musicCredits.map((credit) => (
-						<div
-							key={credit.title}
-							className="
-								rounded-xl border-2 border-black bg-muted p-4 shadow-brutal-sm
-							"
-						>
+						<div key={credit.title} className="rounded-xl border border-line bg-muted p-4 shadow-card">
 							<p className="mb-1 font-display text-lg font-bold">"{credit.title}"</p>
 							<div className="space-y-1 text-sm">
 								<p>
-									By:{' '}
+									โดย:{' '}
 									<a
 										href={credit.artistUrl}
 										target="_blank"
@@ -52,7 +47,7 @@ export function MusicCreditsDialog({ open, onOpenChange }: MusicCreditsDialogPro
 									</a>
 								</p>
 								<p className="text-muted-foreground">
-									License:{' '}
+									สัญญาอนุญาต:{' '}
 									<a
 										href={credit.licenseUrl}
 										target="_blank"

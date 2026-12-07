@@ -35,7 +35,7 @@ export function HostGameContent() {
 			return <HostEnd />;
 		}
 		default: {
-			return <div>Unknown game phase.</div>;
+			return <div>ไม่รู้จักขั้นตอนเกม</div>;
 		}
 	}
 }

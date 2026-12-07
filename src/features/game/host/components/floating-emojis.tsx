@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useImperativeHandle, useState } from 'react';
 
+import { ReactionIcon } from '@/features/game/shared/reaction-icon';
+
 import type { EmojiReaction } from '@shared/types';
 
 interface FloatingEmoji {
@@ -70,9 +72,9 @@ export function FloatingEmojis({ ref }: { ref?: React.Ref<FloatingEmojisHandle> 
 							},
 						}}
 						style={{ left: `${x}%` }}
-						className="absolute bottom-4 text-5xl"
+						className="absolute bottom-4"
 					>
-						{emoji}
+						<ReactionIcon reaction={emoji} size={30} />
 					</motion.div>
 				))}
 			</AnimatePresence>

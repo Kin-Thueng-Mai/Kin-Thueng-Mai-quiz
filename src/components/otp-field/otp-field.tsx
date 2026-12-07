@@ -49,12 +49,12 @@ interface InputProperties {
 // ============================================================================
 
 const INPUT_CLASS_NAME = `
-	aspect-square size-12 grow rounded-lg border-2 border-black bg-white
-	text-center font-mono text-xl font-bold uppercase shadow-brutal-inset
+	aspect-square size-12 grow rounded-lg border border-line bg-white
+	text-center font-mono text-xl font-bold  
 	ring-0 ring-transparent ring-offset-0
 	transition-all duration-300 ease-spring
 	placeholder:text-muted-foreground/50
-	focus:ring-2 focus:ring-black focus:ring-offset-2 focus:outline-hidden
+	focus:ring-2 focus:ring-orange/40 focus:ring-offset-2 focus:outline-hidden
 	disabled:cursor-not-allowed disabled:opacity-50
 	selection:bg-black selection:text-white
 `;

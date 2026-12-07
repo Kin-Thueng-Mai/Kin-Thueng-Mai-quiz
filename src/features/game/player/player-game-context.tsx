@@ -6,6 +6,8 @@ import type { EmojiReaction } from '@shared/types';
 export interface PlayerGameContextProperties {
 	gameState: WebSocketGameState;
 	nickname: string;
+	/** Food picture id from the player's profile */
+	avatar?: string;
 	score: number;
 	hasInitialScoreSync: boolean;
 	submittedAnswer?: number;
@@ -13,6 +15,10 @@ export interface PlayerGameContextProperties {
 	onSendEmoji: (emoji: EmojiReaction) => void;
 	answerResult?: { isCorrect: boolean; score: number };
 	playerId?: string;
+	/** Right answers in a row up to the current question (this phone only) */
+	streak: number;
+	/** Right answers so far (this phone only) */
+	correctCount: number;
 }
 
 export const PlayerGameContext = createContext<PlayerGameContextProperties | undefined>(undefined);

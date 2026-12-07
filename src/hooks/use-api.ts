@@ -4,6 +4,8 @@ import { InferRequestType, InferResponseType } from 'hono/client';
 import { hcWithType, type Client } from '@/lib/clients/api-client';
 import { apiQuizSchema } from '@shared/validation';
 
+import type { GameResult, GameResultSummary } from '@shared/types';
+
 const client: Client = hcWithType('/');
 
 // Query Keys
@@ -247,5 +249,40 @@ export function useRedeemSyncCode() {
 			}
 			return result.data;
 		},
+	});
+}
+
+// ============ Game results (pre-test / post-test) ============
+
+async function fetchResults<T>(path: string, userId: string, init?: RequestInit): Promise<T> {
+	const response = await fetch(path, { ...init, headers: { 'x-user-id': userId, ...init?.headers } });
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the results API always answers { success, data, error }
+	const result = (await response.json()) as { success: boolean; data?: T; error?: string };
+	if (!result.success) throw new Error(result.error ?? 'โหลดผลไม่สำเร็จ');
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- data is set whenever success is true
+	return result.data as T;
+}
+
+export function useGameResults(userId: string) {
+	return useQuery({
+		queryKey: ['results', userId],
+		queryFn: () => fetchResults<GameResultSummary[]>('/api/results', userId),
+		refetchInterval: 15_000,
+	});
+}
+
+export function useGameResult(userId: string, id: string | undefined) {
+	return useQuery({
+		queryKey: ['results', userId, id],
+		queryFn: () => fetchResults<GameResult>(`/api/results/${encodeURIComponent(id!)}`, userId),
+		enabled: !!id,
+	});
+}
+
+export function useDeleteGameResult(userId: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) => fetchResults<unknown>(`/api/results/${encodeURIComponent(id)}`, userId, { method: 'DELETE' }),
+		onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['results', userId] }),
 	});
 }

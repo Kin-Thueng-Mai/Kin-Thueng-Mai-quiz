@@ -8,8 +8,10 @@ export function useHostSound() {
 	const masterGainReference = useRef<GainNode | undefined>(undefined);
 	const backgroundMusicReference = useRef<HTMLAudioElement | undefined>(undefined);
 	const currentTrackReference = useRef<MusicTrack | undefined>(undefined);
-	const { isMuted, volume, setBlocked } = useSoundStore();
+	const { isMuted, volume, musicOn, setBlocked } = useSoundStore();
 	const lastTickTimeReference = useRef<number>(0);
+	/** The track the current screen asks for, kept while music is off so turning it on resumes the right one. */
+	const wantedTrackReference = useRef<MusicTrack | undefined>(undefined);
 
 	// Initialize audio context lazily (must be triggered by user interaction)
 	const initAudio = useCallback(() => {
@@ -74,6 +76,12 @@ export function useHostSound() {
 	// Start background music
 	const startBackgroundMusic = useCallback(
 		(track: MusicTrack = 'question', forceRestart = false) => {
+			wantedTrackReference.current = track;
+			// Music off: keep silent (sound effects are separate and still play).
+			if (!useSoundStore.getState().musicOn) {
+				backgroundMusicReference.current?.pause();
+				return;
+			}
 			try {
 				const newTrackPath = MUSIC_TRACKS[track];
 				const currentTrackPath = currentTrackReference.current ? MUSIC_TRACKS[currentTrackReference.current] : undefined;
@@ -136,6 +144,7 @@ export function useHostSound() {
 
 	// Stop background music with fade out
 	const stopBackgroundMusic = useCallback(() => {
+		wantedTrackReference.current = undefined;
 		if (backgroundMusicReference.current) {
 			const audio = backgroundMusicReference.current;
 			// Fade out over 300ms
@@ -151,6 +160,15 @@ export function useHostSound() {
 			fadeOut();
 		}
 	}, []);
+
+	// The host switched music on or off mid-game: start the current screen's track, or go quiet.
+	useEffect(() => {
+		if (musicOn) {
+			if (wantedTrackReference.current) startBackgroundMusic(wantedTrackReference.current);
+		} else {
+			backgroundMusicReference.current?.pause();
+		}
+	}, [musicOn, startBackgroundMusic]);
 
 	// Cleanup on unmount
 	useEffect(() => {

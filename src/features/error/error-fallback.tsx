@@ -15,13 +15,13 @@ export interface ErrorFallbackProperties {
 }
 
 export function ErrorFallback({
-	title = 'Oops! Something went wrong',
-	message = "We're aware of the issue and actively working to fix it. Your experience matters to us.",
+	title = 'เกิดข้อผิดพลาด',
+	message = 'ลองโหลดหน้านี้ใหม่อีกครั้ง',
 	error,
 	onRetry,
 	onGoHome,
 	showErrorDetails = true,
-	statusMessage = 'Our team has been notified',
+	statusMessage = 'บันทึกปัญหาไว้แล้ว',
 }: ErrorFallbackProperties) {
 	const handleRetry = () => {
 		if (onRetry) {
@@ -55,14 +55,7 @@ export function ErrorFallback({
 					<CardContent className="space-y-6 p-8">
 						{/* Icon and title */}
 						<div className="space-y-4 text-center">
-							<div
-								className={`
-									mx-auto flex size-16 items-center justify-center rounded-xl border-2
-									border-black bg-red/20 shadow-brutal-sm
-								`}
-							>
-								<AlertTriangle className="size-8 text-red" />
-							</div>
+							<AlertTriangle className="mx-auto size-14 text-red" aria-hidden="true" />
 							<h1 className="font-display text-2xl font-bold">{title}</h1>
 							<p className="font-medium text-muted-foreground">{message}</p>
 						</div>
@@ -71,7 +64,7 @@ export function ErrorFallback({
 						{statusMessage && (
 							<div
 								className={`
-									flex items-center justify-center gap-2 rounded-lg border-2 border-black
+									flex items-center justify-center gap-2 rounded-lg border border-line
 									bg-yellow/20 px-3 py-2 text-sm font-bold
 								`}
 							>
@@ -84,21 +77,17 @@ export function ErrorFallback({
 						<div className="space-y-3">
 							<Button onClick={handleRetry} className="w-full">
 								<RefreshCw className="mr-2 size-4" />
-								Try Again
+								ลองอีกครั้ง
 							</Button>
 							<Button onClick={handleGoHome} className="w-full">
 								<Home className="mr-2 size-4" />
-								Go to Homepage
+								กลับหน้าแรก
 							</Button>
 						</div>
 
 						{/* Error details (collapsible) */}
 						{process.env.NODE_ENV === 'development' && showErrorDetails && error && (
-							<details
-								className={`
-									mt-6 rounded-lg border-2 border-black bg-muted p-4 shadow-brutal-sm
-								`}
-							>
+							<details className={`mt-6 rounded-lg border border-line bg-muted p-4 shadow-card`}>
 								<summary
 									className="
 										cursor-pointer text-sm font-bold transition-colors
@@ -122,9 +111,7 @@ export function ErrorFallback({
 				</Card>
 
 				{/* Support text */}
-				<p className="mt-6 text-center text-sm font-medium text-muted-foreground">
-					If this problem persists, please contact our support team
-				</p>
+				<p className="mt-6 text-center text-sm font-medium text-muted-foreground">ถ้ายังไม่หาย แจ้งผู้จัดงาน</p>
 			</div>
 		</div>
 	);

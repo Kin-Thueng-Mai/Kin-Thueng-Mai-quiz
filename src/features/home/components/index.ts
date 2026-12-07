@@ -1,4 +1,3 @@
-export { HeroSection } from './hero-section';
 export { FeaturedQuizzesSection } from './featured-quizzes-section';
 export { CustomQuizzesSection } from './custom-quizzes-section';
 export { HomeFooter } from './home-footer';

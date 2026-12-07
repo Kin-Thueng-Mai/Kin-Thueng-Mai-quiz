@@ -1,9 +1,9 @@
-import { ChevronDown, ChevronUp, Crown, Trophy } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/button';
-import { Card, CardContent } from '@/components/card';
+import { FoodAvatar } from '@/components/food-avatar';
 import { useHostGameContext } from '@/features/game/host/host-game-context';
 import { cn } from '@/lib/utilities';
 
@@ -57,162 +57,103 @@ export function HostLeaderboard() {
 
 	const getRankChangeIndicator = (player: LeaderboardEntry) => {
 		if (player.previousRank === undefined) {
-			// New entry to top-5
 			return (
 				<motion.span
 					initial={{ opacity: 0, scale: 0 }}
 					animate={{ opacity: 1, scale: 1 }}
-					className="ml-2 rounded-full bg-green px-1.5 py-0.5 text-sm text-white"
+					className="
+						rounded-full bg-green px-2.5 py-0.5 text-[0.6em] font-bold text-white
+					"
 				>
-					NEW
+					ใหม่
 				</motion.span>
 			);
 		}
-
-		const currentRank = player.rank;
-		const diff = player.previousRank - currentRank;
-		if (diff > 0) {
-			// Moved up
-			return (
-				<motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`ml-2 flex items-center text-green`}>
-					<ChevronUp className="size-5" />
-					<span className="text-sm font-medium">{diff}</span>
-				</motion.span>
-			);
-		} else if (diff < 0) {
-			// Moved down
-			return (
-				<motion.span initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className={`ml-2 flex items-center text-red`}>
-					<ChevronDown className="size-5" />
-					<span className="text-sm font-medium">{Math.abs(diff)}</span>
-				</motion.span>
-			);
-		}
-
-		return;
+		const diff = player.previousRank - player.rank;
+		if (diff === 0) return;
+		return (
+			<motion.span
+				initial={{ opacity: 0, y: diff > 0 ? 10 : -10 }}
+				animate={{ opacity: 1, y: 0 }}
+				className={cn('flex items-center text-[0.75em] font-bold', diff > 0 ? 'text-green-dark' : 'text-red')}
+			>
+				{diff > 0 ? <ChevronUp className="size-[1.4em]" aria-hidden="true" /> : <ChevronDown className="size-[1.4em]" aria-hidden="true" />}
+				{Math.abs(diff)}
+			</motion.span>
+		);
 	};
 
 	return (
 		<div
-			className={`
-				flex grow flex-col items-center justify-center space-y-8 p-4
-				sm:p-8
-			`}
+			className="
+				flex size-full flex-col gap-[1.8vh] px-[9vw] py-[3.5vh] text-white
+				bg-pattern
+			"
 		>
-			<motion.h1
-				initial={{ opacity: 0, y: -30 }}
-				animate={{ opacity: 1, y: 0 }}
-				className={`
-					flex items-center gap-2 font-display text-3xl font-bold
-					sm:gap-4 sm:text-6xl
-				`}
-			>
-				<div
-					className={`
-						flex size-12 shrink-0 items-center justify-center rounded-full border-4
-						border-black bg-yellow shadow-brutal
-						sm:size-20
-					`}
+			<div className="flex shrink-0 items-center gap-6">
+				<motion.h1
+					initial={{ opacity: 0, y: -20 }}
+					animate={{ opacity: 1, y: 0 }}
+					className="grow text-[clamp(2rem,3.4vw,4rem)] font-extrabold"
 				>
-					<Trophy
-						className={`
-							size-6 text-black
-							sm:size-10
-						`}
-					/>
-				</div>
-				Leaderboard
-			</motion.h1>
-			<Card className="w-full max-w-2xl overflow-hidden">
-				<CardContent className="p-0">
-					<LayoutGroup>
-						<ul className="divide-y-2 divide-black">
-							<AnimatePresence mode="popLayout">
-								{sortedPlayers.map((player, index) => {
-									// Get the visual position for rank display
-									const displayRank = player.rank;
-									const isMovingUp = player.previousRank !== undefined && player.previousRank > displayRank;
-									const isMovingDown = player.previousRank !== undefined && player.previousRank < displayRank;
-									const isReordering = animationPhase === 'reorder';
-
-									return (
-										<motion.li
-											key={player.id}
-											layout
-											className={`
-												flex items-center justify-between bg-white p-4 text-xl font-bold
-												sm:text-2xl
-											`}
-											initial={{ opacity: 0, x: -100 }}
-											animate={{
-												opacity: 1,
-												x: 0,
-												scale: isReordering && (isMovingUp || isMovingDown) ? [1, 1.02, 1] : 1,
-											}}
-											exit={{ opacity: 0, x: 100 }}
-											transition={{
-												layout: { type: 'spring', stiffness: 300, damping: 30 },
-												opacity: { duration: 0.3, delay: index * 0.15 },
-												x: { duration: 0.3, delay: index * 0.15 },
-												scale: { duration: 0.5 },
-											}}
-										>
-											<span className="flex items-center">
-												<span className="w-12 text-center">
-													{displayRank <= 3 ? (
-														<div
-															className={cn(
-																`
-																	mr-3 flex size-8 items-center justify-center rounded-full
-																	border-2 border-black
-																`,
-																displayRank === 1 ? 'bg-yellow' : displayRank === 2 ? 'bg-muted' : 'bg-orange',
-															)}
-														>
-															<Crown className="size-5" />
-														</div>
-													) : (
-														<span
-															className={`
-																mr-3 flex size-8 items-center justify-center rounded-full
-																border-2 border-black bg-muted text-lg font-bold
-															`}
-														>
-															{displayRank}
-														</span>
-													)}
-												</span>
-												{player.name}
-												{animationPhase === 'done' && getRankChangeIndicator(player)}
-											</span>
-											<span
-												className={`
-													rounded-lg border-2 border-black bg-black px-3 py-1 font-mono
-													text-white
-												`}
-											>
-												{player.score}
-											</span>
-										</motion.li>
-									);
-								})}
-							</AnimatePresence>
-						</ul>
-					</LayoutGroup>
-				</CardContent>
-			</Card>
-			<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>
-				<Button
-					data-host-next-button
-					onClick={onNext}
-					disabled={isAdvancing}
-					variant="accent"
-					size="lg"
-					className="rounded-xl border-4 px-12 py-8 text-2xl font-black uppercase"
-				>
-					{isLastQuestion ? 'Final Results' : 'Next Question'}
-				</Button>
-			</motion.div>
+					5 อันดับแรก
+				</motion.h1>
+				<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>
+					<Button
+						data-host-next-button
+						onClick={onNext}
+						disabled={isAdvancing}
+						variant="white"
+						size="xl"
+						className="
+							h-[clamp(3.5rem,8vh,5.5rem)] px-10 text-[clamp(1.2rem,1.8vw,2.2rem)]
+						"
+					>
+						{isLastQuestion ? 'ดูผลสุดท้าย' : 'ข้อถัดไป'}
+						<ArrowRight className="size-[1.1em]" />
+					</Button>
+				</motion.div>
+			</div>
+			<LayoutGroup>
+				<ul className="flex min-h-0 grow flex-col justify-center gap-[1.6vh]">
+					<AnimatePresence mode="popLayout">
+						{sortedPlayers.map((player, index) => {
+							const isMovingUp = player.previousRank !== undefined && player.previousRank > player.rank;
+							const isMovingDown = player.previousRank !== undefined && player.previousRank < player.rank;
+							const isReordering = animationPhase === 'reorder';
+							const isFirst = player.rank === 1;
+							return (
+								<motion.li
+									key={player.id}
+									layout
+									className={cn(
+										`
+											flex raised items-center gap-[1.4vw] rounded-[24px] px-[2vw]
+											py-[1.4vh] text-[clamp(1.4rem,2.4vw,3rem)] text-ink
+										`,
+										isFirst ? 'bg-[#ffe08a] [--raised-edge:var(--color-gold-dark)]' : 'bg-white [--raised-edge:rgb(0_0_0/0.14)]',
+									)}
+									initial={{ opacity: 0, x: -100 }}
+									animate={{ opacity: 1, x: 0, scale: isReordering && (isMovingUp || isMovingDown) ? [1, 1.03, 1] : 1 }}
+									exit={{ opacity: 0, x: 100 }}
+									transition={{
+										layout: { type: 'spring', stiffness: 300, damping: 30 },
+										opacity: { duration: 0.3, delay: index * 0.15 },
+										x: { duration: 0.3, delay: index * 0.15 },
+										scale: { duration: 0.5 },
+									}}
+								>
+									<span className="w-[1.5em] shrink-0 text-center font-numeric font-extrabold">{player.rank}</span>
+									<FoodAvatar avatar={player.avatar} size={56} className="size-[1.9em]! [&>svg]:size-full" />
+									<span className="min-w-0 grow truncate font-bold whitespace-nowrap">{player.name}</span>
+									{animationPhase === 'done' && getRankChangeIndicator(player)}
+									<span className="shrink-0 font-numeric font-extrabold tabular-nums">{player.score.toLocaleString('th-TH')}</span>
+								</motion.li>
+							);
+						})}
+					</AnimatePresence>
+				</ul>
+			</LayoutGroup>
 		</div>
 	);
 }

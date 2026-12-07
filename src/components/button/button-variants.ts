@@ -1,171 +1,77 @@
 import { cva } from 'class-variance-authority';
 
+/** Buttons in the กินถึงไหม ควิซ style: raised with a solid bottom edge, pressed down on tap. */
 export const buttonVariants = cva(
 	`
-		neo-focus-ring relative isolate inline-flex cursor-pointer items-center
-		justify-center gap-2 rounded-lg border-2 border-black text-sm font-bold
-		whitespace-nowrap outline-hidden transition-all duration-25 ease-linear
-		after:absolute after:inset-0 after:-bottom-1 after:z-[-1]
-		after:transition-transform after:duration-25 after:ease-linear
-		after:content-['']
-		disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none
+		inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl
+		text-sm font-bold whitespace-nowrap outline-hidden select-none
+		focus-visible:ring-2 focus-visible:ring-orange/40 focus-visible:ring-offset-2
+		focus-visible:ring-offset-cream
+		disabled:pointer-events-none disabled:opacity-45
 	`,
 	{
 		variants: {
 			variant: {
 				default: `
-					bg-primary-foreground text-primary shadow-brutal-sm
-					hover:-translate-y-0.5 hover:shadow-brutal
-					hover:after:translate-y-0.5
-					active:translate-y-0.5 active:shadow-brutal-inset
+					raised border-2 border-line bg-white text-ink
+					[--raised-edge:var(--color-line)]
+					hover:bg-cream
+				`,
+				white: `
+					raised bg-white text-ink [--raised-edge:rgb(0_0_0/0.18)]
+					hover:bg-cream
 				`,
 				accent: `
-					bg-orange text-primary shadow-brutal-sm
-					hover:-translate-y-0.5 hover:bg-orange/90 hover:shadow-brutal
-					hover:after:translate-y-0.5
-					active:translate-y-0.5 active:shadow-brutal-inset
+					raised bg-orange text-white [--raised-edge:var(--color-orange-dark)]
+					hover:brightness-105
 				`,
 				danger: `
-					bg-red text-primary shadow-brutal-sm
-					hover:-translate-y-0.5 hover:bg-red/90 hover:shadow-brutal
-					hover:after:translate-y-0.5
-					active:translate-y-0.5 active:shadow-brutal-inset
+					raised bg-red text-white [--raised-edge:var(--color-red-dark)]
+					hover:brightness-105
+				`,
+				dark: `
+					raised bg-ink text-white [--raised-edge:#1d140f]
+					hover:bg-zinc
 				`,
 				subtle: `
-					bg-primary-foreground text-primary
-					hover:-translate-y-0.5 hover:bg-muted hover:shadow-brutal-sm
-					hover:after:translate-y-0.5
-					active:translate-y-0.5 active:shadow-brutal-inset
+					bg-surface-2 text-ink
+					hover:bg-line
 				`,
 				ghost: `
-					border-transparent
-					hover:border-black hover:bg-muted
-					active:translate-y-0.5 active:border-black active:bg-muted
-					active:shadow-brutal-inset
+					text-ink-2
+					hover:bg-surface-2 hover:text-ink
 				`,
 				link: `
-					border-transparent underline-slide text-primary transition-none
-					[transition:background-size_0.3s]
+					text-orange underline-offset-4
+					hover:underline
 				`,
-				// Dark variants for use on dark backgrounds (player pages)
 				'dark-default': `
-					border-black bg-zinc text-white shadow-brutal-sm
-					hover:-translate-y-0.5 hover:shadow-brutal
-					hover:after:translate-y-0.5
-					active:translate-y-0.5 active:shadow-brutal-inset
+					raised border-2 border-line bg-white text-ink
+					[--raised-edge:var(--color-line)]
+					hover:bg-cream
 				`,
 				'dark-accent': `
-					border-4 border-black bg-orange text-white shadow-brutal
-					hover:-translate-y-1 hover:shadow-brutal-lg
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
+					raised bg-orange text-white [--raised-edge:var(--color-orange-dark)]
+					hover:brightness-105
 				`,
 				'dark-subtle': `
-					border-black bg-black text-white
-					hover:-translate-y-0.5 hover:bg-zinc/80 hover:shadow-brutal-sm
-					hover:after:translate-y-0.5
-					active:translate-y-0.5 active:shadow-brutal-inset
+					bg-surface-2 text-ink
+					hover:bg-line
 				`,
 				'dark-ghost': `
-					border-transparent text-white
-					hover:border-black hover:bg-zinc/80
-					active:translate-y-0.5 active:border-black active:bg-zinc/80
-					active:shadow-brutal-inset
+					text-ink-2
+					hover:bg-surface-2 hover:text-ink
 				`,
 			},
 			size: {
-				default: 'h-10 px-4 py-2',
-				sm: 'h-8 rounded-md px-3 py-1 text-xs',
-				lg: 'h-12 rounded-xl px-8 py-3 text-base',
-				xl: 'h-14 rounded-xl px-8 py-4 text-xl font-black uppercase',
-				icon: 'size-10 p-0',
+				default: 'h-11 px-4',
+				sm: 'h-9 rounded-xl px-3 text-xs',
+				lg: 'h-12 px-6 text-base',
+				xl: 'h-14 px-8 text-lg',
+				icon: 'size-11 p-0',
 			},
 		},
-		compoundVariants: [
-			{
-				variant: ['default', 'accent', 'danger'],
-				size: 'lg',
-				class: `
-					shadow-brutal
-					hover:-translate-y-1 hover:shadow-brutal-lg
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
-				`,
-			},
-			{
-				variant: 'subtle',
-				size: 'lg',
-				class: `
-					hover:-translate-y-1 hover:shadow-brutal
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
-				`,
-			},
-			{
-				variant: 'dark-default',
-				size: 'lg',
-				class: `
-					shadow-brutal
-					hover:-translate-y-1 hover:shadow-brutal-lg
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
-				`,
-			},
-			{
-				variant: 'dark-accent',
-				size: 'lg',
-				class: `
-					shadow-brutal
-					hover:-translate-y-1 hover:shadow-brutal-lg
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
-				`,
-			},
-			{
-				variant: ['default', 'accent', 'danger'],
-				size: 'xl',
-				class: `
-					shadow-brutal
-					hover:-translate-y-1 hover:shadow-brutal-lg
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
-				`,
-			},
-			{
-				variant: 'subtle',
-				size: 'xl',
-				class: `
-					hover:-translate-y-1 hover:shadow-brutal
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
-				`,
-			},
-			{
-				variant: 'dark-default',
-				size: 'xl',
-				class: `
-					shadow-brutal
-					hover:-translate-y-1 hover:shadow-brutal-lg
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
-				`,
-			},
-			{
-				variant: 'dark-accent',
-				size: 'xl',
-				class: `
-					shadow-brutal
-					hover:-translate-y-1 hover:shadow-brutal-lg
-					hover:after:translate-y-1
-					active:translate-y-1 active:shadow-brutal-inset
-				`,
-			},
-			// Link variant should have no padding/height - it's inline text
-			{
-				variant: 'link',
-				class: 'h-auto p-0',
-			},
-		],
+		compoundVariants: [{ variant: 'link', class: 'h-auto p-0' }],
 		defaultVariants: {
 			variant: 'default',
 			size: 'default',

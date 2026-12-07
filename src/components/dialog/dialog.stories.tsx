@@ -130,7 +130,7 @@ export const FormDialog: Story = {
 									type="text"
 									placeholder="Enter quiz name"
 									className={`
-										flex h-10 w-full rounded-lg border-2 border-black bg-white px-4 py-2
+										flex h-10 w-full rounded-lg border border-line bg-white px-4 py-2
 										text-base font-medium
 									`}
 								/>

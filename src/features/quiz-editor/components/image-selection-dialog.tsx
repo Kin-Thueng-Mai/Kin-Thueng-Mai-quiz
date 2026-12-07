@@ -45,13 +45,13 @@ export function ImageSelectionDialog({
 
 	const generateImage = () => {
 		if (!imagePrompt.trim()) {
-			toast.error('Please enter a prompt for the image');
+			toast.error('พิมพ์คำอธิบายรูปก่อน');
 			return;
 		}
 
 		if (!turnstileToken) {
 			turnstileReference.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-			toast.error('Please complete the captcha verification first');
+			toast.error('รอระบบตรวจสอบสักครู่');
 			return;
 		}
 
@@ -65,7 +65,7 @@ export function ImageSelectionDialog({
 					resetToken();
 				},
 				onError: (error) => {
-					toast.error(error.message || 'Failed to generate image');
+					toast.error(error.message || 'สร้างรูปไม่สำเร็จ');
 					resetToken();
 				},
 			},
@@ -84,13 +84,13 @@ export function ImageSelectionDialog({
 		>
 			<DialogContent className="flex max-h-[90dvh] max-w-md flex-col overflow-hidden p-0">
 				<DialogHeader className="shrink-0 border-b px-4 pt-4 pb-3">
-					<DialogTitle className="whitespace-nowrap">Background Image</DialogTitle>
-					<DialogDescription className="sr-only">Select a default background image or generate one using AI.</DialogDescription>
+					<DialogTitle className="whitespace-nowrap">รูปพื้นหลัง</DialogTitle>
+					<DialogDescription className="sr-only">เลือกรูปพื้นหลัง หรือให้ AI สร้าง</DialogDescription>
 				</DialogHeader>
 				<div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
 					{/* Default Images */}
 					<div className="space-y-2">
-						<h4 className="text-sm font-medium text-muted-foreground">Default</h4>
+						<h4 className="text-sm font-medium text-muted-foreground">รูปตั้งต้น</h4>
 						<div className="grid grid-cols-3 gap-2">
 							<Button
 								type="button"
@@ -109,7 +109,7 @@ export function ImageSelectionDialog({
 							>
 								<div className="flex flex-col items-center gap-1 text-muted-foreground">
 									<ImageOff className="size-5" />
-									<span className="text-[10px]">None</span>
+									<span className="text-[10px]">ไม่มี</span>
 								</div>
 							</Button>
 							{DEFAULT_BACKGROUND_IMAGES.map((img) => (
@@ -138,7 +138,7 @@ export function ImageSelectionDialog({
 					<Suspense
 						fallback={
 							<div className="space-y-2">
-								<h4 className="text-sm font-medium text-muted-foreground">AI Generated</h4>
+								<h4 className="text-sm font-medium text-muted-foreground">รูปจาก AI</h4>
 								<div
 									className={`
 										flex h-20 items-center justify-center rounded-md border border-dashed
@@ -146,7 +146,7 @@ export function ImageSelectionDialog({
 									`}
 								>
 									<Loader2 className="mr-2 size-4 animate-spin" />
-									Loading images...
+									กำลังโหลดรูป...
 								</div>
 							</div>
 						}
@@ -159,7 +159,7 @@ export function ImageSelectionDialog({
 						<div className="flex items-center justify-between">
 							<h4 className="flex items-center gap-1.5 text-sm font-medium">
 								<Sparkles className="size-4 text-orange" />
-								Generate with AI
+								สร้างด้วย AI
 							</h4>
 							<span className="flex items-center gap-1 text-[10px] text-muted-foreground">
 								<img src="/icons/blackforestlabs.svg" alt="Black Forest Labs" className="size-3" />
@@ -169,7 +169,7 @@ export function ImageSelectionDialog({
 						<div className="flex items-center gap-2">
 							<div className="relative flex-1">
 								<Input
-									placeholder="Describe the image..."
+									placeholder="อธิบายรูปที่ต้องการ..."
 									value={imagePrompt}
 									onChange={(event) => setImagePrompt(event.target.value)}
 									className="pr-14 text-sm"
@@ -203,7 +203,7 @@ export function ImageSelectionDialog({
 								{isGeneratingImage ? <Loader2 className="size-4 animate-spin" /> : <Wand2 className="size-4" />}
 							</Button>
 						</div>
-						{isGeneratingImage && <p className="text-center text-xs text-muted-foreground">Generating image, please wait...</p>}
+						{isGeneratingImage && <p className="text-center text-xs text-muted-foreground">กำลังสร้างรูป...</p>}
 						<div ref={turnstileReference} className="flex justify-center">
 							<TurnstileWidget />
 						</div>
@@ -220,7 +220,7 @@ export function ImageSelectionDialog({
 							sm:w-auto
 						`}
 					>
-						Done
+						เสร็จ
 					</Button>
 				</DialogFooter>
 			</DialogContent>

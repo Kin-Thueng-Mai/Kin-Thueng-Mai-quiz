@@ -58,7 +58,7 @@ export const QuizCard: Story = {
 		<Card
 			className={`
 				w-80 cursor-pointer transition-shadow
-				hover:shadow-brutal-lg
+				hover:shadow-float
 			`}
 		>
 			<CardHeader>

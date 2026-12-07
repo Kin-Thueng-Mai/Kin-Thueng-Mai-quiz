@@ -7,7 +7,9 @@ import { ErrorBoundary, RouteErrorBoundary } from '@/features/error';
 import { HostPage } from '@/features/game/host/host-page';
 import { PlayerPage } from '@/features/game/player/player-page';
 import { HomePage } from '@/features/home/home-page';
+import { HostHomePage } from '@/features/home/host-home-page';
 import { QuizEditorPage } from '@/features/quiz-editor/quiz-editor-page';
+import { ResultsPage } from '@/features/results/results-page';
 import { usePwaUpdate } from '@/hooks/ui/use-pwa-update';
 import { queryClient } from '@/lib/clients/query-client';
 
@@ -19,6 +21,16 @@ const router = createBrowserRouter([
 			{
 				path: '/',
 				element: <HomePage />,
+				errorElement: <RouteErrorBoundary />,
+			},
+			{
+				path: '/host',
+				element: <HostHomePage />,
+				errorElement: <RouteErrorBoundary />,
+			},
+			{
+				path: '/results',
+				element: <ResultsPage />,
 				errorElement: <RouteErrorBoundary />,
 			},
 			{

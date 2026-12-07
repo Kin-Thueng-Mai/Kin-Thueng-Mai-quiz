@@ -61,10 +61,10 @@ export const Controlled = () => {
 			</Root>
 			<div className="font-mono text-sm">Current Value: {value}</div>
 			<div className="flex gap-2">
-				<button onClick={() => setValue('123456')} className="rounded-sm bg-black px-4 py-2 text-white">
+				<button onClick={() => setValue('123456')} className="rounded-sm bg-ink px-4 py-2 text-white">
 					Set to "123456"
 				</button>
-				<button onClick={() => setValue('')} className="rounded-sm border border-black px-4 py-2">
+				<button onClick={() => setValue('')} className="rounded-sm border border-line px-4 py-2">
 					Clear
 				</button>
 			</div>
@@ -106,7 +106,7 @@ export const FormSubmission = () => {
 					<Input key={index} index={index} />
 				))}
 			</Root>
-			<button type="submit" className="rounded-sm bg-black px-4 py-2 text-white">
+			<button type="submit" className="rounded-sm bg-ink px-4 py-2 text-white">
 				Submit
 			</button>
 		</form>

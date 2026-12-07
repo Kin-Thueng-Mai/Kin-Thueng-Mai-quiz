@@ -1,56 +1,27 @@
-import { Music, RefreshCw } from 'lucide-react';
-
-import { Button } from '@/components/button';
-
 interface HomeFooterProperties {
 	onMusicCreditsClick: () => void;
 	onSyncDevicesClick: () => void;
 }
 
+const LINK = 'text-ink-2 underline-offset-4 transition-colors hover:text-orange-dark hover:underline';
+
+/** One small line of links at the bottom of the host pages. */
 export function HomeFooter({ onMusicCreditsClick, onSyncDevicesClick }: HomeFooterProperties) {
 	return (
-		<footer className="relative z-10 border-t-4 border-black bg-white px-4 py-6">
-			<div
-				className="
-					flex flex-col items-center justify-center gap-3
-					sm:flex-row sm:gap-6
-				"
-			>
-				<Button
-					asChild
-					className="
-						bg-muted text-sm uppercase transition-colors duration-75
-						hover:bg-yellow
-					"
-				>
-					<a href="https://github.com/TimoWilhelm/timoot" target="_blank" rel="noopener noreferrer">
-						<img src="/icons/github-mark.svg" alt="GitHub" className="size-4" />
-						Open Source
-					</a>
-				</Button>
-				<Button
-					type="button"
-					onClick={onMusicCreditsClick}
-					className="
-						bg-muted text-sm uppercase transition-colors duration-75
-						hover:bg-orange
-					"
-				>
-					<Music className="size-4" />
-					Music Credits
-				</Button>
-				<Button
-					type="button"
-					onClick={onSyncDevicesClick}
-					className="
-						bg-muted text-sm uppercase transition-colors duration-75
-						hover:bg-blue
-					"
-				>
-					<RefreshCw className="size-4" />
-					Sync Devices
-				</Button>
-			</div>
+		<footer
+			className="
+				flex flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-3 text-xs
+			"
+		>
+			<a href="https://github.com/TimoWilhelm/timoot" target="_blank" rel="noopener noreferrer" className={LINK}>
+				ต้นฉบับ Timoot (MIT)
+			</a>
+			<button type="button" onClick={onMusicCreditsClick} className={LINK}>
+				เครดิตเพลง
+			</button>
+			<button type="button" onClick={onSyncDevicesClick} className={LINK}>
+				ซิงก์อุปกรณ์
+			</button>
 		</footer>
 	);
 }

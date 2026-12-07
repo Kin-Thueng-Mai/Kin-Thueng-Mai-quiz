@@ -1,17 +1,12 @@
-// Colorblind-safe palette - vibrant yet readable (safe for deuteranopia, protanopia, tritanopia)
-
-/** SVG paths for answer option shapes */
-export const shapePaths = [
-	'M12 2L2 22h20L12 2z', // Triangle
-	'M12 2l10 10-10 10-10-10L12 2z', // Diamond
-	'M22 12c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10z', // Circle
-	'M2 2h20v20H2V2z', // Square
-] as const;
-
-/** Tailwind background color classes for answer options */
+/** Answer letters and their raised tile colours; the big screen and the phones use the same set. */
+export const optionLetters = ['ก', 'ข', 'ค', 'ง'] as const;
 export const shapeColors = [
-	'bg-yellow', // Triangle - Golden Amber
-	'bg-blue', // Diamond - Sky Blue
-	'bg-green', // Circle - Cyan Teal
-	'bg-pink', // Square - Hot Pink
+	'bg-orange [--raised-edge:var(--color-orange-dark)]',
+	'bg-blue [--raised-edge:var(--color-blue-dark)]',
+	'bg-green [--raised-edge:var(--color-green-dark)]',
+	'bg-gold [--raised-edge:var(--color-gold-dark)]',
 ] as const;
+/** Plain fill per option (bars in the answer chart). */
+export const shapeFills = ['bg-orange', 'bg-blue', 'bg-green', 'bg-gold'] as const;
+/** Letter colour per option on a white card. */
+export const optionTextColors = ['text-orange-dark', 'text-blue-dark', 'text-green-dark', 'text-gold-dark'] as const;

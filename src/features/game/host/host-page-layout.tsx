@@ -1,4 +1,3 @@
-import { GridBackground } from '@/components/grid-background';
 import { cn } from '@/lib/utilities';
 
 interface HostPageLayoutProperties {
@@ -8,15 +7,10 @@ interface HostPageLayoutProperties {
 
 const variantStyles = {
 	center: 'flex min-h-dvh items-center justify-center overflow-hidden p-4',
-	game: 'flex min-h-dvh flex-col overflow-hidden selection:bg-black selection:text-white',
+	game: 'flex h-dvh flex-col overflow-hidden',
 };
 
+/** Big-screen pages: cream background like the กินถึงไหม app. */
 export function HostPageLayout({ children, variant = 'game' }: HostPageLayoutProperties) {
-	return (
-		<div className={cn('relative isolate min-h-screen w-full text-black', variantStyles[variant])}>
-			<div className="absolute inset-0 -z-20 bg-white" aria-hidden="true" />
-			<GridBackground className="-z-10" />
-			{children}
-		</div>
-	);
+	return <div className={cn('relative isolate min-h-screen w-full bg-cream text-ink', variantStyles[variant])}>{children}</div>;
 }

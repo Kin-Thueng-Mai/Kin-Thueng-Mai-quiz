@@ -46,19 +46,12 @@ export function RouteErrorBoundary() {
 		return (
 			<ErrorFallback
 				title={`${error.status} ${error.statusText}`}
-				message="Sorry, an error occurred while loading this page."
+				message="โหลดหน้านี้ไม่สำเร็จ"
 				error={error.data ? { message: JSON.stringify(error.data, undefined, 2) } : error}
 				statusMessage="Navigation error detected"
 			/>
 		);
 	}
 
-	return (
-		<ErrorFallback
-			title="Unexpected Error"
-			message="An unexpected error occurred while loading this page."
-			error={error}
-			statusMessage="Routing error detected"
-		/>
-	);
+	return <ErrorFallback title="เกิดข้อผิดพลาด" message="โหลดหน้านี้ไม่สำเร็จ" error={error} statusMessage="Routing error detected" />;
 }

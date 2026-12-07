@@ -1,9 +1,11 @@
 import confetti from 'canvas-confetti';
-import { Trophy } from 'lucide-react';
+import { ChevronDown, Trophy } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 
 import { Button } from '@/components/button';
+import { FoodAvatar } from '@/components/food-avatar';
 import { useHostGameContext } from '@/features/game/host/host-game-context';
 import { cn, getThemeColor } from '@/lib/utilities';
 
@@ -41,24 +43,69 @@ function getPodiumEntries(leaderboard: LeaderboardEntry[]): Map<number, PodiumEn
 	return podiumMap;
 }
 
+interface RankedEntry {
+	player: LeaderboardEntry;
+	rank: number;
+}
+
+// Everyone below the podium, with tied scores sharing a rank (1, 2, 2, 4 ...)
+function getRestEntries(leaderboard: LeaderboardEntry[], podium: Map<number, PodiumEntry>): RankedEntry[] {
+	const onPodium = new Set([...podium.values()].flatMap((entry) => entry.players.map((player) => player.id)));
+	const rest: RankedEntry[] = [];
+	let rank = 1;
+	for (const [index, player] of leaderboard.entries()) {
+		if (index > 0 && player.score !== leaderboard[index - 1].score) rank = index + 1;
+		if (!onPodium.has(player.id)) rest.push({ player, rank });
+	}
+	return rest;
+}
+
+function RankList({ entries, total }: { entries: RankedEntry[]; total: number }) {
+	return (
+		<motion.section
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
+			transition={{ delay: 3 }}
+			aria-label="อันดับอื่น"
+			className="rounded-t-[32px] bg-white px-[3vw] pt-4 pb-10 text-ink"
+		>
+			{/* Centred so the sound buttons in the bottom-left corner never cover the title */}
+			<div className="grid h-10 grid-cols-[1fr_auto_1fr] items-center gap-4">
+				<h2 className="col-start-2 flex items-center gap-2 text-2xl font-extrabold">
+					<ChevronDown className="size-[1.2em] text-ink-2" aria-hidden="true" />
+					อันดับอื่น
+				</h2>
+				<p className="text-right font-bold text-ink-2">ทั้งหมด {total.toLocaleString('th-TH')} คน</p>
+			</div>
+			<ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
+				{entries.map(({ player, rank }) => (
+					<li key={player.id} className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2">
+						<span className={cn('w-10 shrink-0 text-right', 'font-numeric text-lg font-extrabold text-ink-2')}>{rank}</span>
+						<FoodAvatar avatar={player.avatar} size={36} />
+						<span className="min-w-0 grow truncate font-bold whitespace-nowrap">{player.name}</span>
+						<span className="shrink-0 font-numeric font-bold">{player.score.toLocaleString('th-TH')}</span>
+					</li>
+				))}
+			</ol>
+		</motion.section>
+	);
+}
+
 const PODIUM_CONFIG = {
-	1: { height: 'h-40 sm:h-52', color: 'bg-yellow border-4 border-black', rank: '1st', delay: 2 },
-	2: { height: 'h-28 sm:h-40', color: 'bg-muted border-4 border-black', rank: '2nd', delay: 1 },
-	3: { height: 'h-20 sm:h-28', color: 'bg-orange border-4 border-black', rank: '3rd', delay: 0 },
+	1: { height: 'h-[34vh]', color: 'bg-[#ffe08a] text-gold-dark', avatar: 110, delay: 2 },
+	2: { height: 'h-[25vh]', color: 'bg-white text-ink-2', avatar: 88, delay: 1 },
+	3: { height: 'h-[18vh]', color: 'bg-[#ffd9bf] text-orange-dark', avatar: 80, delay: 0 },
 } as const;
 
 function PodiumPlace({ entry, position }: { entry: PodiumEntry | undefined; position: 1 | 2 | 3 }) {
-	// Use entry's rank for styling if exists, otherwise use the position for placeholder height
-	const config = PODIUM_CONFIG[position];
-	const { height, color, rank, delay } = config;
+	const { height, color, avatar, delay } = PODIUM_CONFIG[position];
+	const isFirstPlace = position === 1;
 
-	// Pre-allocate the space but keep content invisible until revealed
 	return (
 		<div
-			className={`
-				flex w-24 flex-col items-center text-center
-				sm:w-36
-			`}
+			className="
+				flex w-[clamp(12rem,24vw,22rem)] flex-col items-center text-center
+			"
 		>
 			{entry ? (
 				<motion.div
@@ -67,57 +114,48 @@ function PodiumPlace({ entry, position }: { entry: PodiumEntry | undefined; posi
 					animate={{ opacity: 1, scale: 1 }}
 					transition={{ type: 'spring', stiffness: 80, damping: 12, delay }}
 				>
-					{/* Player names (handles multiple tied players) */}
-					<div className="mb-1 flex flex-col items-center">
-						{entry.players.map((player, index) => {
-							const isFirstPlace = position === 1;
-							return (
-								<motion.p
-									key={player.name}
+					{isFirstPlace && (
+						<motion.div
+							initial={{ scale: 0, rotate: -30 }}
+							animate={{ scale: 1, rotate: 0 }}
+							transition={{ type: 'spring', stiffness: 200, damping: 12, delay: delay + 0.4 }}
+						>
+							<Trophy className="size-[clamp(3rem,8vh,5rem)] text-[#ffe08a] drop-shadow-md" aria-hidden="true" />
+						</motion.div>
+					)}
+					<div className="mb-1 flex w-full flex-col items-center gap-1">
+						{entry.players.map((player, index) => (
+							<motion.div
+								key={player.id}
+								className="flex w-full flex-col items-center"
+								initial={isFirstPlace ? { opacity: 0, scale: 0.6, y: 20 } : { opacity: 0, x: -20 }}
+								animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+								transition={{ delay: delay + 0.3 + index * 0.15, type: 'spring', stiffness: isFirstPlace ? 140 : 80, damping: 12 }}
+							>
+								<FoodAvatar avatar={player.avatar} size={entry.players.length > 1 ? Math.round(avatar * 0.6) : avatar} />
+								<p
 									className={cn(
-										'leading-tight font-bold',
-										isFirstPlace
-											? `
-												text-2xl text-orange drop-shadow-[0_0_10px_rgba(244,129,32,0.6)]
-												sm:text-4xl
-											`
-											: `
-												text-lg
-												sm:text-2xl
-											`,
+										'w-full truncate leading-tight font-extrabold whitespace-nowrap',
+										isFirstPlace ? 'text-[clamp(1.5rem,2.6vw,2.8rem)]' : 'text-[clamp(1.2rem,2vw,2.2rem)]',
 									)}
-									initial={isFirstPlace ? { opacity: 0, scale: 0.6, y: 20 } : { opacity: 0, x: -20 }}
-									animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-									transition={{ delay: delay + 0.3 + index * 0.15, type: 'spring', stiffness: isFirstPlace ? 140 : 80, damping: 12 }}
 								>
 									{player.name}
-								</motion.p>
-							);
-						})}
+								</p>
+							</motion.div>
+						))}
 					</div>
 					<motion.p
-						className={`
-							text-sm
-							sm:text-lg
-						`}
+						className="
+							font-numeric text-[clamp(1rem,1.6vw,1.8rem)] font-bold text-white/90
+						"
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						transition={{ delay: delay + 0.3 }}
 					>
-						{entry.players[0].score} pts
+						{entry.players[0].score.toLocaleString('th-TH')}
 					</motion.p>
-					{/* Podium block */}
 					<motion.div
-						className={cn(
-							height,
-							'mt-2 w-full',
-							color,
-							`
-								flex items-center justify-center rounded-t-lg text-3xl font-bold
-								text-white shadow-lg
-								sm:text-4xl
-							`,
-						)}
+						className={cn(height, color, 'mt-2 flex w-full justify-center rounded-t-[28px] pt-[2vh]')}
 						initial={{ scaleY: 0 }}
 						animate={{ scaleY: 1 }}
 						transition={{ type: 'spring', stiffness: 100, damping: 15, delay: delay - 0.1 }}
@@ -127,14 +165,15 @@ function PodiumPlace({ entry, position }: { entry: PodiumEntry | undefined; posi
 							initial={{ opacity: 0, scale: 0 }}
 							animate={{ opacity: 1, scale: 1 }}
 							transition={{ delay: delay + 0.2, type: 'spring' }}
-							className="font-black text-black"
+							className="
+								font-numeric text-[clamp(3.5rem,10vh,7rem)] leading-none font-extrabold
+							"
 						>
-							{rank}
+							{position}
 						</motion.span>
 					</motion.div>
 				</motion.div>
 			) : (
-				// Empty placeholder to maintain layout
 				<div className={cn(height, 'w-full opacity-0')} />
 			)}
 		</div>
@@ -150,21 +189,15 @@ export function HostEnd() {
 	const firstPlace = podiumEntries.get(1);
 	const secondPlace = podiumEntries.get(2);
 	const thirdPlace = podiumEntries.get(3);
+	const restEntries = getRestEntries(leaderboard, podiumEntries);
 
 	// Fire confetti when revealed
 	useEffect(() => {
 		if (!revealed || !firstPlace) return;
 
-		// Fire confetti shortly after podium entries have animated in
-		let subtleIntervalId: ReturnType<typeof setInterval> | undefined;
-
+		// One confetti burst after the podium has risen (no endless confetti)
 		const timeout = setTimeout(() => {
-			const colors = [
-				getThemeColor('--color-orange'),
-				getThemeColor('--color-gold'),
-				getThemeColor('--color-zinc'),
-				getThemeColor('--color-coral'),
-			];
+			const colors = ['#ffffff', '#ffe08a', getThemeColor('--color-gold'), getThemeColor('--color-green')];
 			const count = 220;
 			const defaults = { origin: { y: 0.6 }, colors };
 
@@ -198,41 +231,13 @@ export function HostEnd() {
 				spread: 120,
 				startVelocity: 45,
 			});
-
-			// Subtle continuous confetti while the podium is visible
-			subtleIntervalId = setInterval(() => {
-				void confetti({
-					particleCount: 2,
-					angle: 60,
-					spread: 55,
-					origin: { x: 0 },
-					colors: colors,
-				});
-				void confetti({
-					particleCount: 2,
-					angle: 120,
-					spread: 55,
-					origin: { x: 1 },
-					colors: colors,
-				});
-			}, 20);
 		}, 800);
 
-		return () => {
-			globalThis.clearTimeout(timeout);
-			if (subtleIntervalId !== undefined) {
-				globalThis.clearInterval(subtleIntervalId);
-			}
-		};
+		return () => globalThis.clearTimeout(timeout);
 	}, [revealed, firstPlace]);
 
 	return (
-		<div
-			className={`
-				flex grow flex-col items-center justify-center gap-4 p-4 whitespace-nowrap
-				sm:gap-6 sm:p-8
-			`}
-		>
+		<div className="relative size-full overflow-y-auto text-white bg-pattern">
 			<AnimatePresence mode="wait">
 				{revealed ? (
 					<motion.div
@@ -240,86 +245,46 @@ export function HostEnd() {
 						initial={{ opacity: 0, y: 10 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.5, ease: 'easeOut' }}
-						className={`
-							flex flex-col items-center gap-4
-							sm:gap-6
-						`}
 					>
-						<motion.h1
-							initial={{ opacity: 0, scale: 0.5 }}
-							animate={{ opacity: 1, scale: 1 }}
-							className={`
-								flex items-center gap-2 text-3xl font-black uppercase
-								sm:gap-4 sm:text-5xl
-								md:text-7xl
-							`}
-						>
-							<motion.div
-								className={`
-									flex size-12 items-center justify-center rounded-lg border-4
-									border-black bg-yellow shadow-brutal-sm
-									sm:size-16 sm:rounded-xl
-									md:size-20
-								`}
-								animate={{ rotate: [-8, 8] }}
-								transition={{ repeat: Infinity, repeatType: 'mirror', duration: 0.5, ease: 'easeInOut' }}
-							>
-								<Trophy
-									className={`
-										size-6 text-black
-										sm:size-8
-										md:size-10
-									`}
-									strokeWidth={2.5}
-								/>
-							</motion.div>
-							<span>Top Scorers!</span>
-							<motion.div
-								className={`
-									flex size-12 items-center justify-center rounded-lg border-4
-									border-black bg-yellow shadow-brutal-sm
-									sm:size-16 sm:rounded-xl
-									md:size-20
-								`}
-								animate={{ rotate: [-8, 8] }}
-								transition={{ repeat: Infinity, repeatType: 'mirror', duration: 0.5, ease: 'easeInOut' }}
-							>
-								<Trophy
-									className={`
-										size-6 text-black
-										sm:size-8
-										md:size-10
-									`}
-									strokeWidth={2.5}
-								/>
-							</motion.div>
-						</motion.h1>
-
-						{/* Podium container with fixed layout: 2nd | 1st | 3rd */}
+						{/* The podium fills the screen; the top of the list peeks out below to show there is more */}
 						<div
-							className={`
-								flex items-end justify-center gap-2
-								sm:gap-4
-							`}
+							className={cn(
+								'relative flex flex-col items-center px-[3vw] pt-[3vh]',
+								restEntries.length > 0 ? 'h-[calc(100dvh-3.5rem)]' : 'h-dvh',
+							)}
 						>
-							<PodiumPlace entry={secondPlace} position={2} />
-							<PodiumPlace entry={firstPlace} position={1} />
-							<PodiumPlace entry={thirdPlace} position={3} />
-						</div>
-
-						<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 3 }}>
-							<Button
-								onClick={() => (globalThis.location.href = '/')}
-								variant="accent"
-								size="lg"
-								className={`
-									rounded-xl border-4 px-8 py-6 text-xl font-black uppercase
-									sm:px-12 sm:py-8 sm:text-2xl
-								`}
+							<motion.h1
+								initial={{ opacity: 0, y: -10 }}
+								animate={{ opacity: 1, y: 0 }}
+								className="text-[clamp(2rem,3.6vw,4.4rem)] font-extrabold"
 							>
-								Play Again
-							</Button>
-						</motion.div>
+								ผู้ชนะ
+							</motion.h1>
+
+							{/* Podium: 2nd | 1st | 3rd */}
+							<div className="mt-auto flex items-end justify-center gap-[1.6vw]">
+								<PodiumPlace entry={secondPlace} position={2} />
+								<PodiumPlace entry={firstPlace} position={1} />
+								<PodiumPlace entry={thirdPlace} position={3} />
+							</div>
+
+							<motion.div
+								initial={{ opacity: 0 }}
+								animate={{ opacity: 1 }}
+								transition={{ delay: 3 }}
+								className="absolute top-[3vh] right-[2.5vw] flex gap-3"
+							>
+								<Button asChild variant="white" size="lg">
+									<Link to="/results" viewTransition>
+										ดูผลรอบนี้
+									</Link>
+								</Button>
+								<Button onClick={() => (globalThis.location.href = '/host')} variant="dark" size="lg">
+									กลับหน้าผู้จัด
+								</Button>
+							</motion.div>
+						</div>
+						{restEntries.length > 0 && <RankList entries={restEntries} total={leaderboard.length} />}
 					</motion.div>
 				) : (
 					<motion.div
@@ -328,51 +293,19 @@ export function HostEnd() {
 						animate={{ opacity: 1, scale: 1 }}
 						exit={{ opacity: 0, scale: 1.05 }}
 						transition={{ duration: 0.5, ease: 'easeOut' }}
-						className="flex flex-col items-center gap-6"
+						className="flex h-full flex-col items-center justify-center gap-6"
 					>
-						<motion.h1
-							initial={false}
-							animate={{ opacity: [0.6, 1, 0.6] }}
-							transition={{ duration: 1.2, repeat: Infinity }}
-							className={`
-								text-center text-3xl font-bold
-								sm:text-5xl
-								md:text-6xl
-							`}
+						<img src="/images/mascot.png" alt="" className="size-[clamp(10rem,28vh,16rem)] drop-shadow-xl" />
+						<h1 className="text-center text-[clamp(2.4rem,4.5vw,5.5rem)] font-extrabold">และผู้ชนะคือ</h1>
+						<p
+							className="
+								flex items-center gap-2 rounded-full bg-white/20 px-6 py-2
+								text-[clamp(1.1rem,1.8vw,2rem)] font-bold
+							"
 						>
-							<span
-								className={`
-									mx-2
-									sm:mx-4
-								`}
-							>
-								And the winners are...
-							</span>
-						</motion.h1>
-						<motion.div
-							initial={{ opacity: 0, y: 10 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{ delay: 0.2 }}
-							className={`
-								flex items-center gap-3 rounded-full border-2 border-black bg-yellow
-								px-4 py-2 text-sm font-bold text-black shadow-brutal-sm
-								sm:text-base
-							`}
-						>
-							<motion.div
-								animate={{ rotate: [-10, 10] }}
-								transition={{ repeat: Infinity, repeatType: 'mirror', duration: 0.5, ease: 'easeInOut' }}
-							>
-								<Trophy
-									className={`
-										size-5 text-black
-										sm:size-6
-									`}
-									strokeWidth={2.5}
-								/>
-							</motion.div>
-							<span>Crunching final scores...</span>
-						</motion.div>
+							<Trophy className="size-[1.2em]" aria-hidden="true" />
+							กำลังรวมคะแนน
+						</p>
 					</motion.div>
 				)}
 			</AnimatePresence>

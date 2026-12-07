@@ -1,15 +1,20 @@
-import { Gamepad2, Loader2 } from 'lucide-react';
+import { Loader2, Music, Play, VolumeX } from 'lucide-react';
+import { useState } from 'react';
 
 import { Button } from '@/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/dialog';
+import { FoodAvatar } from '@/components/food-avatar';
 import { toast } from '@/components/toast';
+import { quizArt } from '@/features/home/quiz-art';
 import { useViewTransitionNavigate } from '@/hooks/ui/use-view-transition-navigate';
 import { useCreateGame } from '@/hooks/use-api';
 import { useUserId } from '@/hooks/use-user-id';
 import { useTurnstile } from '@/hooks/utils/use-turnstile';
 import { useHostStore } from '@/lib/stores/host-store';
+import { useSoundStore } from '@/lib/stores/sound-store';
+import { cn } from '@/lib/utilities';
 
-import type { Quiz } from '@shared/types';
+import type { Quiz, TestType } from '@shared/types';
 
 type StartGameDialogProperties = {
 	open: boolean;
@@ -17,52 +22,67 @@ type StartGameDialogProperties = {
 	selectedQuiz: Quiz | undefined;
 };
 
+const TIME_CHOICES = [10, 15, 20, 30, 45, 60] as const;
+const TEST_TYPES: { value: TestType; label: string }[] = [
+	{ value: 'pre', label: 'ก่อนอบรม' },
+	{ value: 'post', label: 'หลังอบรม' },
+	{ value: 'practice', label: 'เล่นทั่วไป' },
+];
+const TIME_KEY = 'kin-quiz-time-limit';
+const CHOICE = 'h-13 rounded-2xl text-lg font-bold raised';
+const CHOICE_ON_ORANGE = 'bg-orange text-white [--raised-edge:var(--color-orange-dark)]';
+const CHOICE_ON_DARK = 'bg-ink text-white [--raised-edge:#1d140f]';
+const CHOICE_OFF = 'border-2 border-line bg-white text-ink [--raised-edge:var(--color-line)] hover:bg-cream';
+const CODE_PATTERN = /^[a-z0-9]{3,12}$/;
+
+function readSavedTime(): number {
+	const saved = Number(globalThis.localStorage?.getItem(TIME_KEY));
+	return TIME_CHOICES.find((choice) => choice === saved) ?? 30;
+}
+
 export function StartGameDialog({ open, onOpenChange, selectedQuiz }: StartGameDialogProperties) {
 	const navigate = useViewTransitionNavigate();
 	const addSecret = useHostStore((s) => s.addSecret);
 	const { token: turnstileToken, resetToken, TurnstileWidget } = useTurnstile();
 	const { userId } = useUserId();
+	const [timeLimitSec, setTimeLimitSec] = useState(readSavedTime);
+	const [code, setCode] = useState('');
+	const [testType, setTestType] = useState<TestType>('practice');
+	const musicOn = useSoundStore((state) => state.musicOn);
+	const setMusicOn = useSoundStore((state) => state.setMusicOn);
 
 	const createGameMutation = useCreateGame();
 	const isGameStarting = createGameMutation.isPending;
+	const isCodeValid = code === '' || CODE_PATTERN.test(code);
 
-	const handleClose = () => {
-		onOpenChange(false);
-	};
-
-	const handleStartGame = async () => {
-		if (isGameStarting || !selectedQuiz) return;
+	const handleStartGame = () => {
+		if (isGameStarting || !selectedQuiz || !isCodeValid) return;
 		if (!turnstileToken) {
-			toast.error('Please complete the captcha verification first');
+			toast.error('รอระบบตรวจสอบสักครู่');
 			return;
 		}
+		globalThis.localStorage?.setItem(TIME_KEY, String(timeLimitSec));
 
 		createGameMutation.mutate(
 			{
 				header: { 'x-user-id': userId, 'x-turnstile-token': turnstileToken },
-				json: { quizId: selectedQuiz.id },
+				json: { quizId: selectedQuiz.id, timeLimitSec, testType, ...(code ? { code } : {}) },
 			},
 			{
 				onSuccess: (result) => {
-					if (result.success && result.data) {
-						if ('error' in result.data && typeof result.data.error === 'string') {
-							toast.error(result.data.error);
-							return;
-						}
-						if (result.data.id && result.data.hostSecret) {
-							addSecret(result.data.id, result.data.hostSecret);
-							handleClose();
-							navigate(`/host/${result.data.id}`);
-						} else {
-							toast.error('Game created, but missing ID or secret.');
-						}
-					} else {
-						toast.error('error' in result ? String(result.error) : 'Failed to create game');
+					if (result.success && result.data?.id && result.data.hostSecret) {
+						addSecret(result.data.id, result.data.hostSecret);
+						onOpenChange(false);
+						navigate(`/host/${result.data.id}`);
+						return;
 					}
+					resetToken();
+					const message = 'error' in result && typeof result.error === 'string' ? result.error : 'เปิดห้องไม่สำเร็จ ลองอีกครั้ง';
+					toast.error(message);
 				},
 				onError: (error) => {
 					console.error(error);
-					toast.error(error.message || 'Could not start a new game. Please try again.');
+					toast.error('เปิดห้องไม่สำเร็จ ลองอีกครั้ง');
 					resetToken();
 				},
 			},
@@ -75,62 +95,134 @@ export function StartGameDialog({ open, onOpenChange, selectedQuiz }: StartGameD
 		<Dialog
 			open={open}
 			onOpenChange={(nextOpen) => {
-				// Prevent closing the dialog while the game is starting
 				if (!nextOpen && isGameStarting) return;
 				onOpenChange(nextOpen);
 			}}
 		>
-			<DialogContent
-				className="
-					overflow-hidden border-4 border-black p-0
-					sm:max-w-106.25
-				"
-			>
-				<div className="bg-yellow p-6">
-					<DialogHeader>
-						<DialogTitle
-							className="
-								font-display text-3xl font-black tracking-tight whitespace-nowrap
-								text-black uppercase
-							"
-						>
-							Start Game?
-						</DialogTitle>
-						<DialogDescription className="sr-only">
-							Start a new game with the selected quiz. You will be redirected to the host screen.
-						</DialogDescription>
-					</DialogHeader>
-				</div>
-				<div className="p-6">
-					<div
-						className="
-							mb-6 rounded-xl border-2 border-black bg-white p-4 shadow-brutal-sm
-						"
-					>
-						<h4
-							className="
-								mb-2 text-xs font-bold tracking-wider text-muted-foreground uppercase
-							"
-						>
-							Selected Quiz
-						</h4>
-						<p className="font-display text-xl font-bold">{selectedQuiz.title}</p>
-						<div className="mt-2 flex items-center gap-2 font-mono text-sm">
-							<span className="rounded-sm bg-black px-2 py-0.5 text-white">{selectedQuiz.questions.length} Qs</span>
+			<DialogContent className="overflow-hidden rounded-[28px] border-0 p-0 sm:max-w-lg">
+				<div
+					className="
+						flex flex-col gap-5 p-6
+						sm:p-7
+					"
+				>
+					<DialogHeader className="flex-row items-center gap-4 text-left">
+						<FoodAvatar avatar={quizArt(selectedQuiz.id)} size={60} />
+						<div className="min-w-0">
+							<DialogTitle className="truncate text-2xl font-extrabold text-ink">{selectedQuiz.title}</DialogTitle>
+							<DialogDescription className="text-base text-ink-2">{selectedQuiz.questions.length} ข้อ ตั้งค่าแล้วเปิดห้อง</DialogDescription>
 						</div>
+					</DialogHeader>
+
+					<fieldset>
+						<legend className="mb-2 text-base font-bold text-ink-2">รอบนี้คือ</legend>
+						<div className="grid grid-cols-3 gap-2.5" role="radiogroup">
+							{TEST_TYPES.map((item) => (
+								<button
+									key={item.value}
+									type="button"
+									role="radio"
+									aria-checked={testType === item.value}
+									onClick={() => setTestType(item.value)}
+									className={cn(CHOICE, testType === item.value ? CHOICE_ON_ORANGE : CHOICE_OFF)}
+								>
+									{item.label}
+								</button>
+							))}
+						</div>
+					</fieldset>
+
+					<fieldset>
+						<legend className="mb-2 text-base font-bold text-ink-2">เวลาต่อข้อ (วินาที)</legend>
+						<div className="grid grid-cols-6 gap-2" role="radiogroup">
+							{TIME_CHOICES.map((seconds) => (
+								<button
+									key={seconds}
+									type="button"
+									role="radio"
+									aria-label={`${seconds} วินาที`}
+									aria-checked={timeLimitSec === seconds}
+									onClick={() => setTimeLimitSec(seconds)}
+									className={cn(CHOICE, 'font-numeric', timeLimitSec === seconds ? CHOICE_ON_DARK : CHOICE_OFF)}
+								>
+									{seconds}
+								</button>
+							))}
+						</div>
+					</fieldset>
+
+					<fieldset>
+						<legend className="mb-2 text-base font-bold text-ink-2">ดนตรีพื้นหลัง</legend>
+						<div className="grid grid-cols-2 gap-2.5" role="radiogroup">
+							{[
+								{ on: false, label: 'ไม่เปิด', Icon: VolumeX },
+								{ on: true, label: 'เปิด', Icon: Music },
+							].map(({ on, label, Icon }) => (
+								<button
+									key={label}
+									type="button"
+									role="radio"
+									aria-checked={musicOn === on}
+									onClick={() => setMusicOn(on)}
+									className={cn(CHOICE, 'flex items-center justify-center gap-2', musicOn === on ? CHOICE_ON_DARK : CHOICE_OFF)}
+								>
+									<Icon className="size-5" aria-hidden="true" />
+									{label}
+								</button>
+							))}
+						</div>
+						<p className="mt-1.5 text-sm text-ink-2">เสียงนับเวลาและเสียงประกอบยังมีเสมอ</p>
+					</fieldset>
+
+					<div>
+						<label htmlFor="room-code-setting" className="mb-2 block text-base font-bold text-ink-2">
+							รหัสห้อง (ไม่ใส่ก็ได้)
+						</label>
+						<input
+							id="room-code-setting"
+							value={code}
+							onChange={(event) =>
+								setCode(
+									event.target.value
+										.toLowerCase()
+										.replaceAll(/[^a-z0-9]/g, '')
+										.slice(0, 12),
+								)
+							}
+							placeholder="เช่น yala9 หรือ 2512"
+							autoComplete="off"
+							autoCapitalize="off"
+							spellCheck={false}
+							aria-invalid={!isCodeValid}
+							className={cn(
+								`
+									h-12 w-full rounded-2xl border border-line bg-cream px-4 text-lg
+									font-semibold tracking-widest text-ink uppercase
+									placeholder:tracking-normal placeholder:text-ink-2/60
+									placeholder:normal-case
+									focus:border-orange focus:bg-white focus:ring-2 focus:ring-orange/25
+									focus:outline-none
+								`,
+								!isCodeValid && 'border-red bg-red-light',
+							)}
+						/>
+						<p className={cn('mt-1.5 text-sm', isCodeValid ? 'text-ink-2' : 'font-semibold text-red')}>
+							{isCodeValid ? 'ตัวเลขหรืออักษรอังกฤษ 3-12 ตัว ไม่ใส่ระบบจะสุ่มเลข 6 หลัก' : 'ต้องมีอย่างน้อย 3 ตัว'}
+						</p>
 					</div>
-					<TurnstileWidget className="mb-4 flex justify-center" />
-					<div className="flex gap-3">
-						<Button
-							onClick={handleStartGame}
-							disabled={isGameStarting || !turnstileToken}
-							variant="accent"
-							className="w-full rounded-xl py-6 text-lg"
-						>
-							{isGameStarting ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Gamepad2 className="mr-2 size-4" />}
-							Let's Play
-						</Button>
-					</div>
+
+					<TurnstileWidget className="flex justify-center" />
+
+					<Button
+						onClick={handleStartGame}
+						disabled={isGameStarting || !turnstileToken || !isCodeValid}
+						variant="accent"
+						size="xl"
+						className="h-16 w-full text-xl"
+					>
+						{isGameStarting ? <Loader2 className="size-5 animate-spin" /> : <Play className="size-5" />}
+						เปิดห้องเกม
+					</Button>
 				</div>
 			</DialogContent>
 		</Dialog>

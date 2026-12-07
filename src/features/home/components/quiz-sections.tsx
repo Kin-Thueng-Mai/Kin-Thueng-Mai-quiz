@@ -4,6 +4,9 @@ import { CustomQuizzesSection, FeaturedQuizzesSection } from '@/features/home/co
 
 import type { Quiz } from '@shared/types';
 
+/** The training uses only the prepared sets; making your own set stays in the code, switched off. */
+const SHOW_CUSTOM_QUIZZES = false;
+
 interface QuizSectionsProperties {
 	predefinedQuizQuery: { promise: Promise<Quiz[]> };
 	customQuizQuery: { promise: Promise<Quiz[]> };
@@ -37,19 +40,21 @@ export function QuizSections({
 	const customQuizzes = use(customQuizQuery.promise);
 
 	return (
-		<div className="space-y-20">
+		<div className="flex flex-col gap-10">
 			<FeaturedQuizzesSection quizzes={predefinedQuizzes} startingQuizId={startingQuizId} onSelectQuiz={onSelectQuiz} />
 
-			<CustomQuizzesSection
-				quizzes={customQuizzes}
-				userId={userId}
-				turnstileToken={turnstileToken}
-				TurnstileWidget={TurnstileWidget}
-				onResetTurnstile={onResetTurnstile}
-				onSelectQuiz={onSelectQuiz}
-				onEditQuiz={onEditQuiz}
-				onDeleteQuiz={onDeleteQuiz}
-			/>
+			{SHOW_CUSTOM_QUIZZES && (
+				<CustomQuizzesSection
+					quizzes={customQuizzes}
+					userId={userId}
+					turnstileToken={turnstileToken}
+					TurnstileWidget={TurnstileWidget}
+					onResetTurnstile={onResetTurnstile}
+					onSelectQuiz={onSelectQuiz}
+					onEditQuiz={onEditQuiz}
+					onDeleteQuiz={onDeleteQuiz}
+				/>
+			)}
 		</div>
 	);
 }

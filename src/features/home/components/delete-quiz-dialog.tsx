@@ -25,21 +25,13 @@ export function DeleteQuizDialog({ open, onOpenChange, onConfirm }: DeleteQuizDi
 		<AlertDialog open={open} onOpenChange={onOpenChange}>
 			<AlertDialogContent>
 				<AlertDialogHeader>
-					<AlertDialogTitle
-						className="
-							font-display text-2xl font-bold whitespace-nowrap text-red uppercase
-						"
-					>
-						Delete Quiz?
-					</AlertDialogTitle>
-					<AlertDialogDescription className="text-base font-medium text-black">
-						This action cannot be undone. This will permanently delete your quiz from our servers.
-					</AlertDialogDescription>
+					<AlertDialogTitle className="font-display text-2xl font-bold whitespace-nowrap text-red">ลบชุดคำถาม?</AlertDialogTitle>
+					<AlertDialogDescription className="text-base font-medium text-ink">ลบแล้วกู้คืนไม่ได้</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel className="border-2 border-black font-bold">Cancel</AlertDialogCancel>
+					<AlertDialogCancel className="border border-line font-bold">ยกเลิก</AlertDialogCancel>
 					<AlertDialogAction onClick={handleConfirm} variant="danger">
-						Yes, Delete it
+						ลบเลย
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

@@ -15,6 +15,7 @@ const mockGameState: WebSocketGameState = {
 	gameId: 'ABC123',
 	pin: 'ABC123',
 	players: [],
+	playerCount: 0,
 	getReadyCountdownMs: 0,
 	modifiers: [],
 	questionIndex: 0,
@@ -23,6 +24,8 @@ const mockGameState: WebSocketGameState = {
 	options: ['Option 1', 'Option 2', 'Option 3', 'Option 4'],
 	timeLimitMs: 20_000,
 	readingDurationMs: 0,
+	readingEndsAt: 0,
+	answerEndsAt: 0,
 	isDoublePoints: false,
 	backgroundImage: undefined,
 	answeredCount: 0,
@@ -46,6 +49,8 @@ function PlayerAnswerWrapper({
 	const [submittedAnswer, setSubmittedAnswer] = useState(initialAnswer);
 	return (
 		<PlayerGameProvider
+			streak={0}
+			correctCount={0}
 			gameState={{
 				...mockGameState,
 				options: Array.from({ length: optionIndices.length }, (_, index) => `Option ${index + 1}`),

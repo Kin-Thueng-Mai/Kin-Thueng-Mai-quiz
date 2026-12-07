@@ -36,7 +36,7 @@ export function SyncDevicesDialog({ open, onOpenChange, userId, customQuizCount,
 					setSyncCode(data.code);
 				},
 				onError: (error) => {
-					toast.error(error.message || 'Failed to generate sync code');
+					toast.error(error.message || 'สร้างรหัสไม่สำเร็จ');
 				},
 			},
 		);
@@ -45,7 +45,7 @@ export function SyncDevicesDialog({ open, onOpenChange, userId, customQuizCount,
 	const handleRedeemSyncCode = (confirmed = false) => {
 		const code = inputSyncCode;
 		if (code.length !== 6) {
-			toast.error('Please enter a 6-character code');
+			toast.error('กรอกรหัส 6 ตัว');
 			return;
 		}
 		// Warn if user has existing custom quizzes
@@ -59,13 +59,13 @@ export function SyncDevicesDialog({ open, onOpenChange, userId, customQuizCount,
 			{
 				onSuccess: (data) => {
 					onSyncSuccess(data.userId);
-					toast.success('Device synced! Refreshing...');
+					toast.success('ซิงก์แล้ว กำลังโหลดใหม่...');
 					onOpenChange(false);
 					// Reload to fetch data with new userId
 					globalThis.setTimeout(() => globalThis.location.reload(), 500);
 				},
 				onError: (error) => {
-					toast.error(error.message || 'Failed to redeem sync code');
+					toast.error(error.message || 'ใช้รหัสไม่สำเร็จ');
 				},
 			},
 		);
@@ -81,34 +81,33 @@ export function SyncDevicesDialog({ open, onOpenChange, userId, customQuizCount,
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="overflow-hidden border-4 border-black p-0 sm:max-w-106.25">
+			<DialogContent className="overflow-hidden border border-line p-0 sm:max-w-106.25">
 				<div className="bg-blue p-6">
 					<DialogHeader>
 						<DialogTitle
 							className="
 								flex items-center justify-center gap-2 font-display text-2xl font-bold
-								whitespace-nowrap uppercase
+								whitespace-nowrap
 								sm:justify-start
 							"
 						>
 							<RefreshCw className="size-6" />
-							Sync Devices
+							ซิงก์อุปกรณ์
 						</DialogTitle>
-						<DialogDescription className="sr-only">Generate or enter a code to sync your game data across devices.</DialogDescription>
+						<DialogDescription className="sr-only">สร้างหรือกรอกรหัส เพื่อใช้ชุดคำถามเดียวกันหลายเครื่อง</DialogDescription>
 					</DialogHeader>
 				</div>
 				<div className="space-y-6 p-6">
-					{/* Generate Code */}
+					{/* สร้างรหัส */}
 					<div className="space-y-2">
-						<h4 className="font-bold uppercase">Share from here</h4>
+						<h4 className="font-bold">ส่งจากเครื่องนี้</h4>
 						{syncCode ? (
 							<motion.button
 								className="
-									relative w-full rounded-xl border-2 border-black bg-muted py-6
-									text-center font-mono text-4xl font-bold tracking-[0.25em]
-									transition-colors
+									relative w-full rounded-xl border border-line bg-muted py-6 text-center
+									font-mono text-4xl font-bold tracking-[0.25em] transition-colors
 									hover:bg-black/5
-									active:translate-y-0.5 active:shadow-brutal-inset
+									active:translate-y-0.5
 								"
 								onClick={copyCodeToClipboard}
 								initial={{ opacity: 0, y: 8 }}
@@ -122,7 +121,7 @@ export function SyncDevicesDialog({ open, onOpenChange, userId, customQuizCount,
 							</motion.button>
 						) : (
 							<Button onClick={handleGenerateSyncCode} disabled={isGeneratingSyncCode} className="w-full">
-								Generate Code
+								สร้างรหัส
 							</Button>
 						)}
 					</div>
@@ -131,28 +130,24 @@ export function SyncDevicesDialog({ open, onOpenChange, userId, customQuizCount,
 						<div className="absolute inset-0 flex items-center">
 							<span className="w-full border-t-2 border-dashed border-muted-foreground/30" />
 						</div>
-						<div
-							className="
-								relative flex justify-center text-xs font-bold tracking-widest uppercase
-							"
-						>
+						<div className="relative flex justify-center text-xs font-bold">
 							<span className="bg-white px-2 text-muted-foreground">OR</span>
 						</div>
 					</div>
 
 					{/* Redeem Code */}
 					<div className="space-y-2">
-						<h4 className="font-bold uppercase">Sync to here</h4>
+						<h4 className="font-bold">รับมาที่เครื่องนี้</h4>
 						{showSyncWarning ? (
-							<div className="rounded-xl border-2 border-black bg-yellow/20 p-4">
-								<p className="mb-2 text-sm font-bold text-black">Warning: Existing Data</p>
-								<p className="mb-4 text-xs">Syncing will replace your current quizzes. Are you sure?</p>
+							<div className="rounded-xl border border-line bg-yellow/20 p-4">
+								<p className="mb-2 text-sm font-bold text-ink">มีชุดคำถามอยู่แล้ว</p>
+								<p className="mb-4 text-xs">ชุดคำถามในเครื่องนี้จะถูกแทนที่ ต้องการทำต่อไหม</p>
 								<div className="flex gap-2">
-									<Button size="sm" variant="subtle" onClick={() => setShowSyncWarning(false)} className="border-black bg-white">
-										Cancel
+									<Button size="sm" variant="subtle" onClick={() => setShowSyncWarning(false)} className="border-line bg-white">
+										ยกเลิก
 									</Button>
-									<Button size="sm" onClick={() => handleRedeemSyncCode(true)} className="border-black bg-yellow text-black">
-										Overwrite & Sync
+									<Button size="sm" onClick={() => handleRedeemSyncCode(true)} className="border-line bg-gold-light text-ink">
+										แทนที่และซิงก์
 									</Button>
 								</div>
 							</div>
@@ -171,7 +166,7 @@ export function SyncDevicesDialog({ open, onOpenChange, userId, customQuizCount,
 									))}
 								</OneTimePasswordField.Root>
 								<Button onClick={() => handleRedeemSyncCode(false)} disabled={isRedeemingSyncCode || inputSyncCode.length !== 6}>
-									Sync Device
+									ซิงก์
 								</Button>
 							</div>
 						)}

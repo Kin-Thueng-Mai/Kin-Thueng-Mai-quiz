@@ -14,6 +14,7 @@ const mockGameState: WebSocketGameState = {
 	gameId: 'ABC123',
 	pin: 'ABC123',
 	players: [],
+	playerCount: 0,
 	getReadyCountdownMs: 0,
 	modifiers: [],
 	questionIndex: 0,
@@ -22,6 +23,8 @@ const mockGameState: WebSocketGameState = {
 	options: [],
 	timeLimitMs: 20_000,
 	readingDurationMs: 0,
+	readingEndsAt: 0,
+	answerEndsAt: 0,
 	isDoublePoints: false,
 	backgroundImage: undefined,
 	answeredCount: 0,
@@ -45,6 +48,8 @@ interface PlayerWaitingWrapperProperties {
 function PlayerWaitingWrapper({ phase, answerResult, finalScore, playerId, leaderboard, modifiers }: PlayerWaitingWrapperProperties) {
 	return (
 		<PlayerGameProvider
+			streak={0}
+			correctCount={0}
 			gameState={{
 				...mockGameState,
 				phase: phase ?? mockGameState.phase,

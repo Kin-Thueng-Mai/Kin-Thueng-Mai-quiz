@@ -1,69 +1,63 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 
-// ============================================================================
-// Constants
-// ============================================================================
+import { sounds, type SoundType } from '@/lib/sound-definitions';
+import { useSoundStore } from '@/lib/stores/sound-store';
 
-const SOUNDS = {
-	join: '/sounds/join.mp3',
-	correct: '/sounds/correct.mp3',
-	incorrect: '/sounds/incorrect.mp3',
-	tick: '/sounds/tick.mp3',
-	gameStart: '/sounds/game-start.mp3',
-} as const;
+/** Phone sounds, made with the Web Audio API (no files to download). */
+const PHONE_SOUNDS = {
+	join: 'playerJoin',
+	correct: 'correct',
+	incorrect: 'timeUp',
+	tick: 'tick',
+	tickUrgent: 'tickUrgent',
+	timeUp: 'timeUp',
+	questionStart: 'questionStart',
+	gameStart: 'gameStart',
+} as const satisfies Record<string, SoundType>;
 
-// ============================================================================
-// Types
-// ============================================================================
+type PhoneSound = keyof typeof PHONE_SOUNDS;
 
-type SoundEvent = keyof typeof SOUNDS;
+let sharedContext: AudioContext | undefined;
+let sharedGain: GainNode | undefined;
 
-interface UseSoundReturn {
-	readonly playSound: (sound: SoundEvent) => void;
+function getAudio(): { context: AudioContext; gain: GainNode } | undefined {
+	if (globalThis.window === undefined || !('AudioContext' in globalThis)) return undefined;
+	if (!sharedContext) {
+		sharedContext = new AudioContext();
+		sharedGain = sharedContext.createGain();
+		sharedGain.gain.value = 0.6;
+		sharedGain.connect(sharedContext.destination);
+	}
+	if (sharedContext.state === 'suspended') void sharedContext.resume();
+	return { context: sharedContext, gain: sharedGain! };
 }
 
-// ============================================================================
-// Hook
-// ============================================================================
+export function useSound() {
+	const isMuted = useSoundStore((state) => state.isMuted);
 
-/**
- * Hook for playing game sound effects.
- *
- * Pre-creates an audio element for better performance and
- * to handle browser autoplay restrictions.
- *
- * @example
- * ```tsx
- * const { playSound } = useSound();
- * playSound('correct');
- * ```
- */
-export function useSound(): UseSoundReturn {
-	const audioReference = useRef<HTMLAudioElement | undefined>(undefined);
-
+	// Phones only allow sound after a tap: open the audio on the first touch.
 	useEffect(() => {
-		audioReference.current = new Audio();
-		audioReference.current.volume = 0.5;
-
-		return () => {
-			if (audioReference.current) {
-				audioReference.current.pause();
-				audioReference.current = undefined;
-			}
+		const unlock = () => {
+			getAudio();
+			globalThis.removeEventListener('pointerdown', unlock);
 		};
+		globalThis.addEventListener('pointerdown', unlock);
+		return () => globalThis.removeEventListener('pointerdown', unlock);
 	}, []);
 
-	const playSound = useCallback((sound: SoundEvent) => {
-		if (audioReference.current) {
-			// In a real application, you would uncomment the following lines.
-			// For this simulation, we will log to the console instead.
-			// audioRef.current.src = SOUNDS[sound];
-			// audioRef.current.play().catch(error => {
-			//   console.error(`Could not play sound: ${sound}`, error);
-			// });
-			console.log(`[SOUND] Playing sound: ${sound} at ${SOUNDS[sound]}`);
-		}
-	}, []);
+	const playSound = useCallback(
+		(sound: PhoneSound) => {
+			if (isMuted) return;
+			const audio = getAudio();
+			if (!audio) return;
+			try {
+				sounds[PHONE_SOUNDS[sound]].play(audio.context, audio.gain);
+			} catch {
+				// Sound is a nice-to-have; never break the game for it.
+			}
+		},
+		[isMuted],
+	);
 
 	return { playSound };
 }

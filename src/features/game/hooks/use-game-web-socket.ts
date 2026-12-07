@@ -22,9 +22,12 @@ const connectionMachine = createMachine<ConnectionState, ConnectionEvent>({
 export interface LeaderboardEntry {
 	id: string;
 	name: string;
+	avatar?: string;
 	score: number;
 	rank: number;
 	previousRank?: number; // undefined means new to top-5
+	/** Place on the previous leaderboard among everyone (undefined on the first one) */
+	lastRank?: number;
 }
 
 export interface WebSocketGameState {
@@ -33,7 +36,13 @@ export interface WebSocketGameState {
 	phaseVersion: number;
 	gameId: string;
 	pin: string;
-	players: { id: string; name: string }[];
+	players: { id: string; name: string; avatar?: string; offline?: boolean }[];
+	/** Players in the room (phones only get this number, not the list) */
+	playerCount: number;
+	/** Host only: phones connected right now (undefined until the server says) */
+	onlineCount?: number;
+	/** Host only: players still in play this question, the N in "answered X of N" */
+	activePlayers?: number;
 	// Get Ready phase
 	getReadyCountdownMs: number;
 	// Question Modifier phase
@@ -45,6 +54,10 @@ export interface WebSocketGameState {
 	options: string[];
 	timeLimitMs: number;
 	readingDurationMs: number;
+	/** Local clock time (ms) when reading ends, for the phone's countdown bar. */
+	readingEndsAt: number;
+	/** Local clock time (ms) when answering closes, for the countdown bar and ticks. */
+	answerEndsAt: number;
 	isDoublePoints: boolean;
 	backgroundImage: string | undefined;
 	preloadBackgroundImage?: string;
@@ -54,6 +67,8 @@ export interface WebSocketGameState {
 	correctAnswerIndex: number | undefined;
 	playerResult: { isCorrect: boolean; score: number; answerIndex: number } | undefined;
 	answerCounts: number[];
+	/** Why the answer is right, shown after reveal */
+	explanation?: string;
 	// Leaderboard
 	leaderboard: LeaderboardEntry[];
 	isLastQuestion: boolean;
@@ -80,14 +95,17 @@ const initialGameState: WebSocketGameState = {
 	gameId: '',
 	pin: '',
 	players: [],
+	playerCount: 0,
 	getReadyCountdownMs: 0,
 	modifiers: [],
 	questionIndex: 0,
 	totalQuestions: 0,
 	questionText: '',
 	options: [],
-	timeLimitMs: 20_000,
+	timeLimitMs: 30_000,
 	readingDurationMs: 0,
+	readingEndsAt: 0,
+	answerEndsAt: 0,
 	isDoublePoints: false,
 	backgroundImage: undefined,
 	preloadBackgroundImage: undefined,
@@ -95,6 +113,7 @@ const initialGameState: WebSocketGameState = {
 	correctAnswerIndex: undefined,
 	playerResult: undefined,
 	answerCounts: [],
+	explanation: undefined,
 	leaderboard: [],
 	isLastQuestion: false,
 	endRevealed: false,
@@ -158,6 +177,8 @@ export function useGameWebSocket({
 						gameId: message.gameId,
 						pin: message.pin,
 						players: message.players,
+						playerCount: message.playerCount ?? message.players.length,
+						onlineCount: message.onlineCount,
 					}));
 					setIsAdvancing(false);
 					break;
@@ -193,6 +214,7 @@ export function useGameWebSocket({
 					setGameState((previous) => ({
 						...previous,
 						players: [...previous.players, message.player],
+						playerCount: previous.playerCount + 1,
 					}));
 					onPlayerJoined?.(message.player);
 					break;
@@ -211,6 +233,7 @@ export function useGameWebSocket({
 						options: message.options,
 						timeLimitMs: message.timeLimitMs,
 						readingDurationMs: message.readingDurationMs,
+						readingEndsAt: Date.now() + message.readingDurationMs,
 						isDoublePoints: message.isDoublePoints ?? false,
 						backgroundImage: message.backgroundImage,
 						preloadBackgroundImage: message.preloadBackgroundImage,
@@ -218,6 +241,7 @@ export function useGameWebSocket({
 						correctAnswerIndex: undefined,
 						playerResult: undefined,
 						answerCounts: [],
+						explanation: undefined,
 					}));
 					setIsAdvancing(false);
 					break;
@@ -229,6 +253,7 @@ export function useGameWebSocket({
 						phase: 'QUESTION:ANSWERING',
 						phaseVersion: message.phaseVersion,
 						timeLimitMs: message.timeLimitMs,
+						answerEndsAt: Date.now() + message.timeLimitMs,
 					}));
 					setIsAdvancing(false);
 					break;
@@ -243,6 +268,16 @@ export function useGameWebSocket({
 					setGameState((previous) => ({
 						...previous,
 						answeredCount: message.answeredCount,
+						activePlayers: message.totalPlayers,
+					}));
+					break;
+				}
+
+				case 'presence': {
+					setGameState((previous) => ({
+						...previous,
+						onlineCount: message.onlineCount,
+						activePlayers: message.activePlayers,
 					}));
 					break;
 				}
@@ -257,6 +292,7 @@ export function useGameWebSocket({
 						answerCounts: message.answerCounts,
 						questionText: message.questionText,
 						options: message.options,
+						explanation: message.explanation,
 					}));
 					setIsAdvancing(false);
 					break;
@@ -269,11 +305,13 @@ export function useGameWebSocket({
 						for (const [index, player] of previous.leaderboard.slice(0, 5).entries()) {
 							previousRanks.set(player.id, index + 1);
 						}
+						const lastRanks = new Map(previous.leaderboard.map((player) => [player.id, player.rank]));
 
-						// Enrich leaderboard entries with previousRank
+						// Enrich leaderboard entries with previousRank (top 5) and lastRank (everyone)
 						const enrichedLeaderboard: LeaderboardEntry[] = message.leaderboard.map((player) => ({
 							...player,
 							previousRank: previousRanks.get(player.id),
+							lastRank: lastRanks.get(player.id),
 						}));
 
 						return {
@@ -405,8 +443,8 @@ export function useGameWebSocket({
 
 	// Player actions
 	const join = useCallback(
-		(nickname: string) => {
-			sendMessage({ type: 'join', nickname });
+		(nickname: string, avatar?: string) => {
+			sendMessage({ type: 'join', nickname, avatar });
 		},
 		[sendMessage],
 	);

@@ -1,6 +1,6 @@
-import { Check, Copy, Users, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { Check, Copy, Play, WifiOff, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import {
 	AlertDialog,
@@ -13,129 +13,96 @@ import {
 	AlertDialogTitle,
 } from '@/components/alert-dialog';
 import { Button } from '@/components/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/card';
+import { FoodAvatar } from '@/components/food-avatar';
 import { QRCode } from '@/features/game/host/components/qr-code';
 import { useHostGameContext } from '@/features/game/host/host-game-context';
 import { cn } from '@/lib/utilities';
 
-interface PlayerChipProperties {
+interface LobbyPlayer {
+	id: string;
 	name: string;
-	variant?: 'compact' | 'default';
-	onRemove?: () => void;
+	avatar?: string;
+	offline?: boolean;
 }
 
-function PlayerChip({ name, variant = 'default', onRemove }: PlayerChipProperties) {
-	const isCompact = variant === 'compact';
-	const isRemovable = !!onRemove;
-	const [isHovered, setIsHovered] = useState(false);
-
+/** One player in the lobby grid; grey while their phone is not connected. A click asks to remove them. */
+function PlayerChip({ player, onRemove }: { player: LobbyPlayer; onRemove: () => void }) {
 	return (
-		<motion.div
-			layout
-			initial={{ opacity: 0, scale: 0.5 }}
-			animate={{ opacity: 1, scale: 1 }}
-			exit={{ opacity: 0, scale: 0.5 }}
-			transition={{
-				type: 'spring',
-				stiffness: 500,
-				damping: 30,
-				mass: 1,
-			}}
-			whileHover={isRemovable ? { scale: 1.05 } : undefined}
-			whileTap={isRemovable ? { scale: 0.95 } : undefined}
-			className={cn(
-				'relative',
-				isCompact
-					? `
-						mr-2 mb-2 rounded-md border-2 border-black bg-orange px-3 py-1 text-xs
-						font-bold text-black shadow-brutal-sm
-					`
-					: `
-						h-fit rounded-lg border-2 border-black bg-orange px-4 py-2 font-bold
-						shadow-brutal-sm
-					`,
-				isRemovable && 'cursor-pointer select-none',
-			)}
+		<motion.button
+			type="button"
 			onClick={onRemove}
-			onHoverStart={() => setIsHovered(true)}
-			onHoverEnd={() => setIsHovered(false)}
-			role={isRemovable ? 'button' : undefined}
-			tabIndex={isRemovable ? 0 : undefined}
-			aria-label={isRemovable ? `Remove ${name}` : undefined}
-			onKeyDown={
-				isRemovable
-					? (event: React.KeyboardEvent) => {
-							if (event.key === 'Enter' || event.key === ' ') {
-								event.preventDefault();
-								onRemove?.();
-							}
-						}
-					: undefined
-			}
-		>
-			{name}
-			{isRemovable && (
-				<AnimatePresence>
-					{isHovered && (
-						<motion.span
-							initial={{ opacity: 0, scale: 0 }}
-							animate={{ opacity: 1, scale: 1 }}
-							exit={{ opacity: 0, scale: 0 }}
-							transition={{
-								type: 'spring',
-								stiffness: 500,
-								damping: 25,
-							}}
-							className={cn(
-								`
-									pointer-events-none absolute flex items-center justify-center
-									rounded-full border-2 border-black bg-red text-white shadow-brutal-sm
-								`,
-								isCompact ? '-top-1.5 -right-1.5 size-5' : '-top-2 -right-2 size-6',
-							)}
-						>
-							<X className={isCompact ? 'size-3' : 'size-3.5'} strokeWidth={3} />
-						</motion.span>
-					)}
-				</AnimatePresence>
+			aria-label={player.offline ? `นำ ${player.name} ออก (หลุดอยู่)` : `นำ ${player.name} ออก`}
+			initial={{ scale: 0.6, opacity: 0 }}
+			animate={{ scale: 1, opacity: 1 }}
+			transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+			className={cn(
+				`
+					group flex h-14 min-w-0 items-center gap-2 rounded-2xl pr-3 pl-2 text-left
+					transition-colors
+					hover:bg-red-light
+				`,
+				player.offline ? 'bg-surface-2 text-ink-2' : 'bg-white raised-sm',
 			)}
-		</motion.div>
+		>
+			<span className={cn('shrink-0', player.offline && 'opacity-40 grayscale')}>
+				<FoodAvatar avatar={player.avatar} size={38} />
+			</span>
+			<span className="min-w-0 grow truncate text-lg font-bold">{player.name}</span>
+			{player.offline && (
+				<WifiOff
+					className="
+						size-4 shrink-0
+						group-hover:hidden
+					"
+					aria-hidden="true"
+				/>
+			)}
+			<X
+				className="
+					size-4 shrink-0 text-red opacity-0 transition-opacity
+					group-hover:opacity-100
+				"
+				aria-hidden="true"
+			/>
+		</motion.button>
 	);
 }
 
-interface PlayerListProperties {
-	players: { id: string; name: string }[];
-	variant?: 'compact' | 'default';
-	reversed?: boolean;
-	onRemovePlayer?: (player: { id: string; name: string }) => void;
-}
+const CHIP_HEIGHT = 56;
+const CHIP_MIN_WIDTH = 220;
+const CHIP_GAP = 10;
 
-function PlayerList({ players, variant = 'default', reversed = false, onRemovePlayer }: PlayerListProperties) {
-	const displayPlayers = reversed ? players.toReversed() : players;
-
-	if (players.length === 0) {
-		return variant === 'compact' ? (
-			<p className="text-xs font-bold text-muted-foreground/50 italic">Waiting for players...</p>
-		) : (
-			<p className="font-medium text-muted-foreground">Waiting for players to join...</p>
-		);
-	}
-
-	return (
-		<AnimatePresence mode={variant === 'compact' ? 'popLayout' : 'sync'}>
-			{displayPlayers.map((p) => (
-				<PlayerChip key={p.id} name={p.name} variant={variant} onRemove={onRemovePlayer ? () => onRemovePlayer(p) : undefined} />
-			))}
-		</AnimatePresence>
-	);
+/** How many chips fit in the box without scrolling. */
+function useChipCapacity() {
+	const reference = useRef<HTMLDivElement>(null);
+	const [capacity, setCapacity] = useState(24);
+	useLayoutEffect(() => {
+		const element = reference.current;
+		if (!element) return;
+		const observer = new ResizeObserver(([entry]) => {
+			const { width, height } = entry.contentRect;
+			const columns = Math.max(1, Math.floor((width + CHIP_GAP) / (CHIP_MIN_WIDTH + CHIP_GAP)));
+			const rows = Math.max(1, Math.floor((height + CHIP_GAP) / (CHIP_HEIGHT + CHIP_GAP)));
+			setCapacity(columns * rows);
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, []);
+	return { reference, capacity };
 }
 
 export function HostLobby() {
 	const { gameState, onStartGame, onRemovePlayer } = useHostGameContext();
 	const { players, gameId } = gameState;
+	const offlineCount = players.filter((player) => player.offline).length;
 	const joinUrl = `${globalThis.location.origin}/play?gameId=${gameId}`;
+	const site = globalThis.location.host;
 	const [copied, setCopied] = useState(false);
-	const [playerToRemove, setPlayerToRemove] = useState<{ id: string; name: string } | undefined>();
+	const [playerToRemove, setPlayerToRemove] = useState<LobbyPlayer | undefined>();
+	const { reference: gridReference, capacity } = useChipCapacity();
+	const newestFirst = players.toReversed();
+	const hasMore = newestFirst.length > capacity;
+	const shown = hasMore ? newestFirst.slice(0, capacity - 1) : newestFirst;
 
 	const copyToClipboard = async () => {
 		await navigator.clipboard.writeText(joinUrl);
@@ -143,177 +110,169 @@ export function HostLobby() {
 		setTimeout(() => setCopied(false), 2000);
 	};
 
-	const handleConfirmRemove = () => {
-		if (playerToRemove) {
-			onRemovePlayer(playerToRemove.id);
-			setPlayerToRemove(undefined);
-		}
-	};
-
 	return (
-		<div
-			className={`
-				flex grow flex-col items-center justify-center p-6
-				sm:p-10
-			`}
-		>
-			<div className="w-full max-w-5xl space-y-8">
-				{/* Side-by-side layout */}
-				<div
-					className={`
-						flex flex-col items-center justify-center gap-6
-						lg:flex-row lg:items-stretch
-					`}
+		<div className="flex h-full min-h-0">
+			{/* Join panel: site, big room code, QR */}
+			<section
+				className="
+					flex w-[36%] max-w-[680px] shrink-0 flex-col items-center justify-center
+					gap-[1.6vh] px-[2.5vw] py-[3vh] text-white bg-pattern
+				"
+			>
+				<p
+					className="
+						wordmark text-[clamp(1.8rem,3vw,3.4rem)] leading-none whitespace-nowrap
+					"
 				>
-					{/* Left: Join Info */}
-					<motion.div
-						initial={{ opacity: 0, scale: 0.95 }}
-						animate={{ opacity: 1, scale: 1 }}
-						className={`
-							flex w-full max-w-sm
-							lg:w-auto lg:max-w-none
-						`}
+					กินถึงไหม <span className="text-[#ffe08a]">ควิซ</span>
+				</p>
+				{/* Sized from the panel width and the text length, so a long address or a 6-digit code never wraps or spills. */}
+				<div className="@container w-full text-center">
+					<p className="text-[clamp(0.95rem,1.3vw,1.5rem)] text-white/85">เข้าที่</p>
+					<p
+						className="leading-tight font-bold whitespace-nowrap"
+						style={{ fontSize: `min(2rem, calc(100cqw / ${Math.max(site.length, 10) * 0.56}))` }}
 					>
-						<Card
-							className={`
-								flex w-full flex-col p-6
-								sm:p-8
-							`}
-						>
-							<div className="flex grow flex-col items-center justify-center">
-								<p className="mb-4 font-display text-3xl font-bold">Join the Game!</p>
-								<div className="rounded-lg border-2 border-black p-2 shadow-brutal-sm">
-									<QRCode value={joinUrl} size={240} />
-								</div>
-							</div>
-							<div className="mt-6 border-t-2 border-black pt-6 text-center">
-								<p className="mb-2 text-sm font-bold text-muted-foreground uppercase">or enter code</p>
-								<p
-									className={`
-										rounded-lg border-2 border-black bg-yellow px-4 py-2 font-mono
-										text-2xl font-bold tracking-wider shadow-brutal-sm
-										sm:text-3xl
-									`}
-								>
-									{gameId}
-								</p>
-							</div>
-							<Button type="button" variant="subtle" onClick={copyToClipboard} className="mt-4 w-full">
-								{copied ? (
-									<>
-										<Check className="size-4 text-green" />
-										<span className="text-green">Copied!</span>
-									</>
-								) : (
-									<>
-										<Copy className="size-4" />
-										<span>Copy link</span>
-									</>
-								)}
-							</Button>
-							{/* Mobile-only: Compact player count & Recent list */}
-							<div
-								role="region"
-								aria-label="Player summary"
-								className={`
-									mt-4 flex flex-col gap-4 border-t-2 border-dashed border-black/30 pt-4
-									lg:hidden
-								`}
-							>
-								<div
-									className="
-										flex items-center justify-center gap-2 text-muted-foreground
-									"
-								>
-									<Users className="size-4" />
-									<span className="text-sm font-medium">
-										{players.length} {players.length === 1 ? 'player' : 'players'} joined
-									</span>
-								</div>
-
-								<div className="relative max-h-40 w-full overflow-y-auto overscroll-contain">
-									<div className="flex flex-wrap justify-center px-2 pt-2 pb-1">
-										<PlayerList players={players} variant="compact" reversed onRemovePlayer={setPlayerToRemove} />
-									</div>
-								</div>
-							</div>
-						</Card>
-					</motion.div>
-
-					{/* Right: Players List - hidden on mobile, visible on lg */}
-					<motion.div
-						role="region"
-						aria-label="Players list"
-						initial={{ opacity: 0, scale: 0.95 }}
-						animate={{ opacity: 1, scale: 1 }}
-						transition={{ delay: 0.1 }}
-						className={`
-							hidden w-full max-w-sm
-							lg:flex lg:flex-1
-						`}
-					>
-						<Card className="flex grow flex-col">
-							<CardHeader className="border-b-2 border-black pb-4">
-								<CardTitle className="flex items-center gap-2 text-xl">
-									<div
-										className={`
-											flex size-8 items-center justify-center rounded-lg border-2
-											border-black bg-blue shadow-brutal-sm
-										`}
-									>
-										<Users className="size-4" />
-									</div>
-									Players ({players.length})
-								</CardTitle>
-							</CardHeader>
-							<CardContent className={`flex grow flex-wrap content-start gap-2 p-5 pt-5`}>
-								<PlayerList players={players} onRemovePlayer={setPlayerToRemove} />
-							</CardContent>
-						</Card>
-					</motion.div>
+						{site}
+					</p>
 				</div>
-
-				{/* Bottom: Start Button */}
-				<motion.div
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.2 }}
-					className="flex w-full justify-center"
+				<div
+					className="
+						@container w-full raised rounded-[28px] bg-white px-4 py-[1.6vh]
+						text-center text-ink [--raised-edge:rgb(0_0_0/0.14)]
+					"
 				>
+					<p className="text-[clamp(1rem,1.4vw,1.6rem)] font-bold text-ink-2">รหัสห้อง</p>
+					<p
+						className="
+							font-numeric leading-none font-extrabold tracking-[0.04em]
+							whitespace-nowrap uppercase
+						"
+						style={{ fontSize: `min(8.5rem, 14vh, calc(100cqw / ${Math.max(gameId.length, 4) * 0.74}))` }}
+					>
+						{gameId}
+					</p>
+				</div>
+				{/* The QR takes all the height left, as a square that fits both ways, so the back rows can scan it. */}
+				<div
+					className="
+						@container-size flex min-h-[120px] w-full grow items-center justify-center
+					"
+				>
+					<div
+						className="
+							size-[min(100cqw,calc(100cqh-8px))] raised rounded-3xl bg-white p-[3%]
+							[--raised-edge:rgb(0_0_0/0.14)]
+						"
+					>
+						<QRCode value={joinUrl} size={512} fill />
+					</div>
+				</div>
+				<button
+					type="button"
+					onClick={copyToClipboard}
+					className="
+						flex items-center gap-2 text-base font-semibold text-white/90
+						hover:text-white
+					"
+				>
+					{copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+					{copied ? 'คัดลอกลิงก์แล้ว' : 'สแกน หรือคัดลอกลิงก์'}
+				</button>
+			</section>
+
+			{/* Count, start and players */}
+			<section className="flex min-w-0 grow flex-col gap-[2.5vh] px-[2.5vw] py-[3vh]" aria-label="รายชื่อผู้เล่น">
+				<div className="flex shrink-0 items-center gap-4">
+					<p className="flex items-baseline gap-3">
+						<span
+							className="
+								font-numeric text-[clamp(3rem,5vw,6rem)] leading-none font-extrabold
+								text-orange tabular-nums
+							"
+						>
+							{players.length}
+						</span>
+						<span className="text-[clamp(1.3rem,2vw,2.4rem)] font-bold">คนในห้อง</span>
+					</p>
+					{offlineCount > 0 && (
+						<p
+							className="
+								flex items-center gap-2 text-[clamp(1rem,1.5vw,1.7rem)] font-bold
+								text-ink-2
+							"
+						>
+							<WifiOff className="size-[1.1em] shrink-0" aria-hidden="true" />
+							ออนไลน์ {players.length - offlineCount} จาก {players.length} คน
+						</p>
+					)}
 					<Button
 						onClick={onStartGame}
-						variant="accent"
-						size="lg"
-						className={`
-							w-full max-w-sm rounded-xl border-4 p-4 text-lg font-black uppercase
-							sm:px-12 sm:py-8 sm:text-2xl
-						`}
+						variant="dark"
+						size="xl"
+						className="
+							ml-auto h-[clamp(3.5rem,8vh,6rem)] px-12 text-[clamp(1.3rem,2vw,2.4rem)]
+						"
 						disabled={players.length === 0}
 					>
-						{players.length === 0 ? 'Waiting for players...' : 'Start Game'}
+						{players.length === 0 ? 'รอผู้เล่น' : 'เริ่มเกม'}
+						<Play className="size-[1.1em]" />
 					</Button>
-				</motion.div>
-			</div>
+				</div>
 
-			{/* Remove player confirmation dialog */}
+				<div ref={gridReference} className="min-h-0 grow overflow-hidden">
+					{players.length === 0 ? (
+						<div
+							className="
+								flex h-full flex-col items-center justify-center gap-4 text-center
+							"
+						>
+							<img src="/images/mascot.png" alt="" className="size-[clamp(8rem,22vh,14rem)]" />
+							<p className="text-[clamp(1.4rem,2.4vw,2.6rem)] font-bold text-ink-2">รอผู้เล่นกรอกรหัสห้อง</p>
+						</div>
+					) : (
+						<div
+							className="
+								grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] content-start
+								gap-2.5
+							"
+						>
+							{shown.map((player) => (
+								<PlayerChip key={player.id} player={player} onRemove={() => setPlayerToRemove(player)} />
+							))}
+							{hasMore && (
+								<div
+									className="
+										flex h-14 items-center rounded-2xl bg-surface-2 px-4 text-lg font-bold
+										text-ink-2
+									"
+								>
+									และอีก {newestFirst.length - shown.length} คน
+								</div>
+							)}
+						</div>
+					)}
+				</div>
+			</section>
+
 			<AlertDialog open={playerToRemove !== undefined} onOpenChange={(open) => !open && setPlayerToRemove(undefined)}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle
-							className="
-								font-display text-2xl font-bold whitespace-nowrap text-red uppercase
-							"
-						>
-							Remove Player?
-						</AlertDialogTitle>
-						<AlertDialogDescription className="text-base font-medium text-black">
-							Are you sure you want to remove <span className="font-bold">{playerToRemove?.name}</span> from the game?
+						<AlertDialogTitle className="text-xl font-bold text-red">นำผู้เล่นออก?</AlertDialogTitle>
+						<AlertDialogDescription className="text-base text-ink">
+							ต้องการนำ <span className="font-bold">{playerToRemove?.name}</span> ออกจากเกมใช่ไหม
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={handleConfirmRemove} variant="danger">
-							Remove
+						<AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+						<AlertDialogAction
+							variant="danger"
+							onClick={() => {
+								if (playerToRemove) onRemovePlayer(playerToRemove.id);
+								setPlayerToRemove(undefined);
+							}}
+						>
+							นำออก
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
