@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { ErrorCode, createError } from '@shared/errors';
 import { gamePhaseMachine, type GamePhaseEvent, phaseAllowsEmoji } from '@shared/phase-rules';
+import { normalizeName } from '@shared/results-report';
 import { LIMITS, nicknameSchema } from '@shared/validation';
 
 import {
@@ -112,11 +113,16 @@ export async function handlePlayerConnect(
 
 		sendMessage(ws, { type: 'connected', role: 'player' });
 
-		// If game not in lobby, can't join
-		if (state.phase !== 'LOBBY') {
+		// Latecomers may join until the game is over (like Kahoot); only the end screen is closed
+		if (state.phase.startsWith('END')) {
 			sendMessage(ws, { type: 'error', ...createError(ErrorCode.GAME_ALREADY_STARTED) });
 		}
 	}
+}
+
+/** Same rule as the pre/post report: names differing only in case or spacing are one person. */
+function sameName(a: string, b: string): boolean {
+	return normalizeName(a) === normalizeName(b);
 }
 
 /**
@@ -149,8 +155,26 @@ export async function handleJoin(
 	const validatedNickname = nicknameResult.data;
 
 	const state = await getFullGameState();
-	if (!state || state.phase !== 'LOBBY') {
-		sendMessage(ws, { type: 'error', ...createError(ErrorCode.GAME_NOT_IN_LOBBY) });
+	if (!state) {
+		sendMessage(ws, { type: 'error', ...createError(ErrorCode.GAME_NOT_FOUND) });
+		return;
+	}
+	if (state.phase.startsWith('END')) {
+		sendMessage(ws, { type: 'error', ...createError(ErrorCode.GAME_ALREADY_STARTED) });
+		return;
+	}
+
+	const sameNamePlayer = state.players.find((p) => sameName(p.name, validatedNickname));
+	if (sameNamePlayer) {
+		// A phone that died and came back on another device keeps its place and score, so the
+		// pre/post test still has one row per person. A name that is still online stays taken.
+		if (onlinePlayerIds(context).has(sameNamePlayer.id)) {
+			sendMessage(ws, { type: 'error', ...createError(ErrorCode.NICKNAME_TAKEN) });
+			return;
+		}
+		sameNamePlayer.token = crypto.randomUUID();
+		await context.storage.put('game_state', state);
+		await admitPlayer(context, ws, attachment, state, sameNamePlayer, getFullGameState);
 		return;
 	}
 
@@ -159,28 +183,38 @@ export async function handleJoin(
 		return;
 	}
 
-	if (state.players.some((p) => p.name.toLowerCase() === validatedNickname.toLowerCase())) {
-		sendMessage(ws, { type: 'error', ...createError(ErrorCode.NICKNAME_TAKEN) });
-		return;
-	}
-
-	const playerId = crypto.randomUUID();
-	const playerToken = crypto.randomUUID();
-	const newPlayer: Player = { id: playerId, name: validatedNickname, avatar, score: 0, answered: false, token: playerToken };
+	const newPlayer: Player = {
+		id: crypto.randomUUID(),
+		name: validatedNickname,
+		avatar,
+		score: 0,
+		answered: false,
+		token: crypto.randomUUID(),
+	};
 	state.players.push(newPlayer);
 	await context.storage.put('game_state', state);
+	await admitPlayer(context, ws, attachment, state, newPlayer, getFullGameState);
+}
 
-	// Update WebSocket attachment with playerId
-	ws.serializeAttachment({
-		...attachment,
-		playerId,
-	} satisfies WebSocketAttachment);
+/** Bind the socket to the player, confirm with their token, and bring them to the current screen. */
+async function admitPlayer(
+	context: HandlerContext,
+	ws: WebSocket,
+	attachment: WebSocketAttachment,
+	state: GameState,
+	player: Player,
+	getFullGameState: () => Promise<GameState | undefined>,
+): Promise<void> {
+	ws.serializeAttachment({ ...attachment, playerId: player.id } satisfies WebSocketAttachment);
+	sendMessage(ws, { type: 'connected', role: 'player', playerId: player.id, playerToken: player.token });
 
-	// Send confirmation to the joining player with their secure token
-	sendMessage(ws, { type: 'connected', role: 'player', playerId, playerToken });
-
-	// Broadcast lobby update to all connected clients
-	broadcastLobbyUpdate(context, state);
+	if (state.phase === 'LOBBY') {
+		broadcastLobbyUpdate(context, state);
+		return;
+	}
+	// Joined mid-game: show the current question (or reveal / leaderboard) and update the host's counts
+	sendCurrentStateToPlayer(ws, state, player.id, context.env);
+	await handlePresenceChange(context, getFullGameState);
 }
 
 /**

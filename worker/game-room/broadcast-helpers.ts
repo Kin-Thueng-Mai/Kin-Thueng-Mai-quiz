@@ -92,7 +92,8 @@ export function getReadyCountdownMs(environment: Env): number {
 export function onlinePlayerIds(context: BroadcastContext, closing?: WebSocket): Set<string> {
 	const online = new Set<string>();
 	for (const ws of context.getWebSockets()) {
-		if (ws === closing) continue;
+		// A socket that is already closing is gone, even before its close event has run
+		if (ws === closing || ws.readyState !== WebSocket.OPEN) continue;
 		const attachment = getAttachment(ws);
 		if (attachment?.authenticated && attachment.role === 'player' && attachment.playerId) online.add(attachment.playerId);
 	}

@@ -59,7 +59,7 @@ export const ERROR_CODE_VALUES = getErrorCodeValuesArray();
  */
 const ErrorMessages: Record<ErrorCodeType, string> = {
 	[ErrorCode.GAME_NOT_FOUND]: 'ไม่พบเกมนี้',
-	[ErrorCode.GAME_ALREADY_STARTED]: 'เกมเริ่มไปแล้ว',
+	[ErrorCode.GAME_ALREADY_STARTED]: 'เกมจบแล้ว',
 	[ErrorCode.GAME_NOT_IN_LOBBY]: 'เข้าร่วมไม่ได้ เกมเริ่มไปแล้ว',
 	[ErrorCode.INVALID_STATE_TRANSITION]: 'Invalid state transition',
 	[ErrorCode.STALE_STATE_TRANSITION]: 'State already changed — ignoring duplicate advance',

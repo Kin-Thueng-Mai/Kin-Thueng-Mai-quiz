@@ -341,7 +341,7 @@ describe('Game Flow Integration Tests', () => {
 			await expect(badHost.connect()).rejects.toThrow();
 		});
 
-		it('should reject joining after game started', async () => {
+		it('should let a latecomer join after the game started', async () => {
 			const game = await createGame(BASE_URL);
 			const host = new WsTestClient({
 				baseUrl: BASE_URL,
@@ -354,6 +354,11 @@ describe('Game Flow Integration Tests', () => {
 				gameId: game.gameId,
 				role: 'player',
 			});
+			const latePlayer = new WsTestClient({
+				baseUrl: BASE_URL,
+				gameId: game.gameId,
+				role: 'player',
+			});
 
 			try {
 				await host.connect();
@@ -362,23 +367,58 @@ describe('Game Flow Integration Tests', () => {
 				await player1.connect();
 				await player1.join('FirstPlayer');
 
-				// Start game
 				await host.startGame();
 
-				// Try to join after start
-				const latePlayer = new WsTestClient({
-					baseUrl: BASE_URL,
-					gameId: game.gameId,
-					role: 'player',
-				});
+				// Join after start: gets credentials and lands on the current screen
 				await latePlayer.connect();
-
-				const errorMessage = await latePlayer.waitForMessage('error');
-				expect(errorMessage.code).toBe('GAME_ALREADY_STARTED');
-				latePlayer.close();
+				const { playerId } = await latePlayer.joinAndWait('LatePlayer');
+				expect(playerId).toBeDefined();
+				await latePlayer.waitForMessage('getReady');
+				// The host's count now includes the latecomer
+				const presence = await host.waitForMessage('presence', 10_000, (m) => m.activePlayers === 2);
+				expect(presence.activePlayers).toBe(2);
 			} finally {
 				host.close();
 				player1.close();
+				latePlayer.close();
+			}
+		});
+
+		it('should let a dropped player take their name back on another phone', async () => {
+			const game = await createGame(BASE_URL);
+			const host = new WsTestClient({
+				baseUrl: BASE_URL,
+				gameId: game.gameId,
+				role: 'host',
+				hostSecret: game.hostSecret,
+			});
+			const firstPhone = new WsTestClient({ baseUrl: BASE_URL, gameId: game.gameId, role: 'player' });
+			const otherPerson = new WsTestClient({ baseUrl: BASE_URL, gameId: game.gameId, role: 'player' });
+			const secondPhone = new WsTestClient({ baseUrl: BASE_URL, gameId: game.gameId, role: 'player' });
+
+			try {
+				await host.connect();
+				await host.waitForMessage('lobbyUpdate');
+				await firstPhone.connect();
+				const first = await firstPhone.joinAndWait('สมชาย ใจดี');
+
+				// Same name while the first phone is online stays taken
+				await otherPerson.connect();
+				otherPerson.join('สมชาย  ใจดี');
+				const taken = await otherPerson.waitForMessage('error');
+				expect(taken.code).toBe('NICKNAME_TAKEN');
+
+				// First phone dies; the new phone with the same name continues as the same player
+				firstPhone.close();
+				await firstPhone.waitForClose();
+				await secondPhone.connect();
+				const second = await secondPhone.joinAndWait('สมชาย ใจดี');
+				expect(second.playerId).toBe(first.playerId);
+				expect(second.playerToken).not.toBe(first.playerToken);
+			} finally {
+				host.close();
+				otherPerson.close();
+				secondPhone.close();
 			}
 		});
 
