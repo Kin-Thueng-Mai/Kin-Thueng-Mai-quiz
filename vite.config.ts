@@ -13,12 +13,12 @@ export default function defineViteConfig({ mode }: { mode: string }): UserConfig
 	const localValidation = process.env.CF_LOCAL_VALIDATION === 'true';
 	const environment = localValidation ? {} : loadEnv(mode, process.cwd(), '');
 	// SEO Constants
-	const title = 'Timoot';
-	const description = 'A fun multiplayer quiz game';
-	const themeColor = '#f48120';
-	const origin = 'https://timoot.com';
+	const title = 'กินถึงไหม ควิซ';
+	const description = 'เกมตอบคำถามสุขภาพ เล่นพร้อมกันทั้งห้อง';
+	const themeColor = '#e66a2b';
+	const origin = process.env.QUIZ_ORIGIN ?? 'https://quiz.kinthuengmai.com';
 	const image = new URL('/og-image.png', origin).href;
-	const logo = new URL('/favicon/timoot.svg', origin).href;
+	const logo = new URL('/favicon/icon-512.png', origin).href;
 	const jsonLd = {
 		'@context': 'https://schema.org',
 		'@type': 'WebSite',
@@ -37,17 +37,17 @@ export default function defineViteConfig({ mode }: { mode: string }): UserConfig
 			react(),
 			cloudflare({ remoteBindings: !localValidation && process.env.CI !== 'true' }),
 			sentryVitePlugin({
-				disable: localValidation,
+				disable: localValidation || !environment.SENTRY_AUTH_TOKEN,
 				authToken: environment.SENTRY_AUTH_TOKEN,
-				org: 'daxo',
-				project: 'timoot',
+				org: 'kinthuengmai',
+				project: 'kin-quiz',
 				telemetry: false,
 			}),
 			VitePWA({
 				outDir: '.cloudflare/output/v0/workers/default/assets',
 				registerType: 'prompt',
 				manifest: {
-					id: 'a4b945bd-512a-4819-b8aa-f8cc393b5c10',
+					id: 'kin-thueng-mai-quiz',
 					name: title,
 					short_name: title,
 					description,
@@ -56,15 +56,11 @@ export default function defineViteConfig({ mode }: { mode: string }): UserConfig
 					scope: '/',
 					display: 'standalone',
 					display_override: ['window-controls-overlay'],
-					background_color: '#ffffff',
+					background_color: '#faf6f0',
 					theme_color: themeColor,
 					icons: [
-						{
-							src: '/favicon/timoot.svg',
-							sizes: 'any',
-							type: 'image/svg+xml',
-							purpose: 'any',
-						},
+						{ src: '/favicon/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+						{ src: '/favicon/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
 					],
 				},
 				workbox: {
@@ -88,7 +84,7 @@ export default function defineViteConfig({ mode }: { mode: string }): UserConfig
 						{ tag: 'meta', attrs: { property: 'og:title', content: title } },
 						{ tag: 'meta', attrs: { property: 'og:description', content: description } },
 						{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
-						{ tag: 'meta', attrs: { property: 'og:site_name', content: 'Timoot' } },
+						{ tag: 'meta', attrs: { property: 'og:site_name', content: title } },
 						{ tag: 'meta', attrs: { property: 'og:url', content: `${origin}/` } },
 						{ tag: 'meta', attrs: { property: 'og:image', content: image } },
 						{ tag: 'meta', attrs: { property: 'og:logo', content: logo } },

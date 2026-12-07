@@ -3,9 +3,8 @@ import { bindings, defineConfig, exports } from 'cf/config';
 import * as entrypoint from './worker/index.ts' with { type: 'cf-worker' };
 
 export default defineConfig({
-	accountId: 'd64471fef208e0cf9687449dc8a5878b',
 	worker: {
-		name: 'timoot',
+		name: 'kin-quiz',
 		compatibilityDate: '2025-11-17',
 		compatibilityFlags: ['nodejs_als'],
 		entrypoint,
@@ -35,11 +34,11 @@ export default defineConfig({
 			KV_IMAGES: bindings.kv({}),
 			KV_SYNC: bindings.kv({}),
 			GAME_ROOM: bindings.durableObject({
-				worker: 'timoot',
+				worker: 'kin-quiz',
 				exportName: 'GameRoomDurableObject',
 			}),
 			USER_STORE: bindings.durableObject({
-				worker: 'timoot',
+				worker: 'kin-quiz',
 				exportName: 'UserStoreDurableObject',
 			}),
 			AI: bindings.ai({

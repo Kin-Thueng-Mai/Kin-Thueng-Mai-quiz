@@ -19,6 +19,11 @@ export default defineConfig(
 	js.configs.recommended,
 
 	tseslint.configs.recommended,
+	// Node scripts (load test) run outside the browser
+	{
+		files: ['test/load/**/*.mjs'],
+		languageOptions: { globals: globals.node },
+	},
 	{
 		files: ['**/*.{ts,tsx}'],
 		languageOptions: {

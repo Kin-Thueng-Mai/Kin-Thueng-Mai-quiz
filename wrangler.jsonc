@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "timoot",
+	"name": "kin-thueng-mai-quiz",
 	"main": "worker/index.ts",
 	"compatibility_date": "2025-11-17",
 	"compatibility_flags": ["nodejs_als"],
@@ -77,5 +77,5 @@
 			"simple": { "limit": 5, "period": 60 },
 		},
 	],
-	"account_id": "d64471fef208e0cf9687449dc8a5878b",
+	"account_id": "ab7a883ce0b816b462923d7655be663e",
 }
