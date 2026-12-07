@@ -79,6 +79,8 @@ function EditQuizForm({ quizId }: { quizId: string }) {
 				options: q.options.map((opt) => ({ value: opt })),
 				correctAnswerIndex: String(q.correctAnswerIndex),
 				backgroundImage: q.backgroundImage,
+				// The explanation box is always on screen: start it as '' so an untouched form is not "changed"
+				explanation: q.explanation ?? '',
 			})),
 		}),
 		[quizData],
@@ -94,7 +96,14 @@ function NewQuizForm() {
 	const defaultData: QuizFormInput = {
 		title: '',
 		questions: [
-			{ text: '', options: [{ value: '' }, { value: '' }], correctAnswerIndex: '0', isDoublePoints: false, backgroundImage: undefined },
+			{
+				text: '',
+				options: [{ value: '' }, { value: '' }],
+				correctAnswerIndex: '0',
+				isDoublePoints: false,
+				backgroundImage: undefined,
+				explanation: '',
+			},
 		],
 	};
 
@@ -194,6 +203,7 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 			correctAnswerIndex: '0',
 			isDoublePoints: false,
 			backgroundImage: undefined,
+			explanation: '',
 		});
 
 	const generateQuestion = () => {
@@ -228,6 +238,7 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 						options: data.options.map((opt) => ({ value: opt })),
 						correctAnswerIndex: String(data.correctAnswerIndex),
 						isDoublePoints: false,
+						explanation: '',
 					});
 				},
 				onError: (error) => {
@@ -369,7 +380,7 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 							</Button>
 							<Button type="submit" disabled={isSubmitting}>
 								{isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
-								Save Quiz
+								บันทึกชุดคำถาม
 							</Button>
 						</div>
 					</form>
