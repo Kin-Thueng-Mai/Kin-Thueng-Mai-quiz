@@ -56,7 +56,7 @@ export function PlayerNickname({ onJoin, isLoading }: PlayerNicknameProperties) 
 
 			<div>
 				<h1 className="text-3xl font-extrabold">ชื่อของคุณ</h1>
-				<p className="text-base text-ink-2">ใช้ชื่อจริง เพื่อเก็บผลก่อนและหลังอบรม</p>
+				<p className="text-base text-ink-2">ใช้ชื่อจริง เพื่อเทียบผลก่อนกับหลังอบรมเท่านั้น</p>
 			</div>
 
 			<div className="flex items-center gap-4">

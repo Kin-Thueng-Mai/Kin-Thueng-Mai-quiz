@@ -314,7 +314,7 @@ export function PlayerPage() {
 
 		if (view === 'GAME_IN_PROGRESS') {
 			return (
-				<PlayerError icon={Gamepad2} title="เกมเริ่มไปแล้ว" description="เกมนี้เริ่มไปแล้ว รอรอบถัดไปหรือเข้าเกมอื่น">
+				<PlayerError icon={Gamepad2} title="เกมจบแล้ว" description="รอบนี้จบแล้ว รอรอบถัดไปหรือเข้าเกมอื่น">
 					<Button variant="subtle" onClick={() => navigate('/')}>
 						กลับหน้าแรก
 					</Button>
