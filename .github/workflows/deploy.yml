@@ -26,6 +26,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # Deploy exactly the commit that passed CI, not whatever main is now
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -59,7 +62,8 @@ jobs:
       - name: Build application
         run: bun run build
         env:
-          VITE_TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          # The site key is public, so it is a repo variable. Until it is set, use Cloudflare's always-pass test key
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY || '1x00000000000000000000AA' }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
@@ -75,8 +79,8 @@ jobs:
           echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- **Environment:** production" >> $GITHUB_STEP_SUMMARY
-          echo "- **Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit:** ${{ github.event.workflow_run.head_sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch:** ${{ github.event.workflow_run.head_branch }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Deployed by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
 
   post-deploy-smoke-test:
@@ -84,6 +88,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: deploy
     timeout-minutes: 5
+    env:
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://kin-quiz.dl-lutfee.workers.dev' }}
 
     steps:
       - name: Wait for deployment to propagate
@@ -91,19 +97,52 @@ jobs:
 
       - name: Health check
         run: |
-          PRODUCTION_URL="${{ vars.PRODUCTION_URL }}"
-          if [ -z "$PRODUCTION_URL" ]; then
-            echo "PRODUCTION_URL not set, skipping health check"
+          echo "Checking $PRODUCTION_URL/api/health"
+          curl -sf --retry 3 --retry-delay 5 "$PRODUCTION_URL/api/health"
+          echo
+          echo "Checking the home page"
+          curl -sf --retry 3 --retry-delay 5 -o /dev/null "$PRODUCTION_URL/"
+          echo "Health check passed"
+
+  notify-discord:
+    name: Notify Discord
+    runs-on: ubuntu-latest
+    needs: [deploy, post-deploy-smoke-test]
+    if: ${{ always() }}
+    timeout-minutes: 2
+
+    steps:
+      - name: Send result
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          CI_RESULT: ${{ github.event.workflow_run.conclusion }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          SMOKE_RESULT: ${{ needs.post-deploy-smoke-test.result }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://kin-quiz.dl-lutfee.workers.dev' }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL not set, skipping"
             exit 0
           fi
 
-          echo "Checking health endpoint..."
-          response=$(curl -sf "$PRODUCTION_URL/api/health" || echo "failed")
-
-          if [ "$response" = "failed" ]; then
-            echo "::error::Health check failed!"
-            exit 1
+          if [ "$CI_RESULT" != "success" ]; then
+            title="ควิซ: เทสไม่ผ่าน ยังไม่ deploy"
+            color=15158332
+          elif [ "$DEPLOY_RESULT" = "success" ] && [ "$SMOKE_RESULT" = "success" ]; then
+            title="ควิซ: deploy แล้ว"
+            color=3066993
+          elif [ "$DEPLOY_RESULT" = "success" ]; then
+            title="ควิซ: deploy แล้ว แต่เช็กหน้าเว็บไม่ผ่าน"
+            color=15105570
+          else
+            title="ควิซ: deploy ไม่สำเร็จ"
+            color=15158332
           fi
 
-          echo "Health check passed!"
-          echo "Response: $response"
+          first_line="$(printf '%s' "$COMMIT_MESSAGE" | head -n 1)"
+          payload="$(jq -n             --arg title "$title"             --arg description "$first_line"             --arg sha "${COMMIT_SHA:0:7}"             --arg run "$RUN_URL"             --arg site "$PRODUCTION_URL"             --argjson color "$color"             '{embeds: [{title: $title, description: $description, color: $color, url: $run,
+              fields: [{name: "commit", value: $sha, inline: true}, {name: "เว็บ", value: $site, inline: true}]}]}')"
+          curl -sf -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"
