@@ -5,14 +5,7 @@
 		"type": true
 	},
 	"tags": ["-lintignore"],
-	"entry": ["src/main.tsx!", "worker/index.ts!", "cloudflare.config.ts!"],
-	"ignoreDependencies": ["cloudflare", "@server/*"],
-	"ignoreFiles": [
-		"src/vite-environment.d.ts",
-		"test/unit/environment.d.ts",
-		"playwright.config.ts",
-		"worker-configuration.d.ts",
-		"test/react/setup.ts",
-		"test/integration/utils/**"
-	]
+	"entry": ["worker/index.ts!", "cloudflare.config.ts!", "test/load/*.mjs"],
+	"ignoreDependencies": ["cloudflare", "@server/*", "lint-staged"],
+	"ignoreFiles": ["src/vite-environment.d.ts", "test/unit/environment.d.ts", "playwright.config.ts", "worker-configuration.d.ts"]
 }
