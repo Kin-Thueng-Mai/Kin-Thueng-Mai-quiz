@@ -1,4 +1,5 @@
 import type { Preview } from '@storybook/react-vite';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import '../src/index.css';
@@ -39,10 +40,15 @@ const preview: Preview = {
 				};
 			}, [selectedValue]);
 
+			// Screens that read server data (such as the evaluation prompt on the final screen) need a client; a fresh one per story
+			const [queryClient] = React.useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+
 			return (
-				<MemoryRouter>
-					<Story />
-				</MemoryRouter>
+				<QueryClientProvider client={queryClient}>
+					<MemoryRouter>
+						<Story />
+					</MemoryRouter>
+				</QueryClientProvider>
 			);
 		},
 	],
