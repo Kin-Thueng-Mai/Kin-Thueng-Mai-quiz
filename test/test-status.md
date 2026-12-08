@@ -1,6 +1,6 @@
 # บันทึกสถานะการทดสอบ Quiz
 
-อัปเดตวันที่ 2026-12-07 (Asia/Bangkok)
+อัปเดตวันที่ 2026-12-08 (Asia/Bangkok)
 
 ## ขอบเขต
 
@@ -52,3 +52,22 @@
 commit `2761866` รวมการแก้ CI โดยผู้ดูแล repo แล้ว [GitHub Actions](https://github.com/Kin-Thueng-Mai/Kin-Thueng-Mai-quiz/actions/runs/47785254316) ผ่านครบ
 
 ดูคำสั่งและตำแหน่งรายงานที่ [คู่มือทดสอบ](README.md)
+
+## ตรวจหลัง pull วันที่ 8 ธันวาคม 2026
+
+รวม `origin/main` ที่ `e2440f7` กับงานในเครื่อง `d21bda6` เป็น merge commit `106517a` ไม่มี conflict และเก็บงานเดิมทั้งสอง commit ไว้ครบ ระบบบันทึกผลทดสอบและการอัปโหลดหลักฐานทั้งห้าชุดใน CI ยังอยู่ ไม่มีการ push หรือ deploy ในรอบนี้
+
+ทดสอบบน Windows ด้วย Node.js 22.23.3 และ Bun 1.4.5 ตั้ง `CF_LOCAL_VALIDATION=true` ใช้ dev server แยกที่ `http://127.0.0.1:3031` ไม่เรียก remote AI bindings
+
+- **Format ผ่าน** `bun run format` จบด้วย exit code 0 ไม่มีเนื้อหาโค้ดเปลี่ยนหลังจัดรูปแบบ
+- **Typecheck และ Knip ผ่าน** รอบ Typecheck ที่บันทึกใช้แคชจากการตรวจที่ผ่านใน hook ก่อนสร้าง merge commit [Typecheck](../test-results/2026-12-08T08-26-17-879Z-typecheck-0c43dd5b/run.json) · [Knip](../test-results/2026-12-08T08-26-17-879Z-knip-2cf34a5d/run.json)
+- **Unit ผ่าน 204/204** [รายงาน](../test-results/2026-12-08T08-26-17-879Z-unit-bfca8e02/results.json)
+- **React ผ่าน 72/72** [รายงาน](../test-results/2026-12-08T08-26-17-880Z-react-75711008/results.json)
+- **Integration ผ่าน 24/24** รวม API, WebSocket และการเล่นร่วมกัน [รายงาน](../test-results/2026-12-08T08-28-01-289Z-integration-b4e144c2/results.json)
+- **Storybook ผ่าน 134 เคส ข้าม 2 เคสตามการตั้งค่าเดิม** [รายงาน](../test-results/2026-12-08T08-28-01-305Z-storybook-94576d2f/results.json)
+- **E2E ผ่าน 19/19** ไม่ต้อง retry ใช้ Chromium หนึ่ง worker และเซิร์ฟเวอร์ local ข้างต้น [รายงาน](../test-results/2026-12-08T08-29-59-468Z-e2e-ee0a83bd/playwright-report/index.html)
+- **ข้อมูลชุดอบรมผ่าน** API ส่งชุดหลัก 20 ข้อ แบ่งครึ่ง 10/10 ข้อ อุ่นเครื่อง 2 ข้อ มีคำถาม NCDs ใหม่ทั้งสองข้อ และเลขเฉลยอยู่ในช่วงที่ถูกต้อง [ผลตรวจ](../test-results/post-pull-20261208-152617/training-quiz-api.json)
+- **คำสั่ง build ปกติยังมีปัญหาตัวเรียกบน Windows** `bun run build` ล้มเหลวที่ `cf build` เพราะ spawn ไฟล์ `@cloudflare/vite-plugin/bin/cf-vite` ไม่สำเร็จ (`ENOENT`) ไฟล์ดังกล่าวมีอยู่จริง สคริปต์ build, dependencies และ config ส่วนนี้ไม่เปลี่ยนจากก่อน pull [log](../test-results/post-pull-20261208-152617/build.stdout.log)
+- **เรียกตัว build โดยตรงผ่าน** `node node_modules/@cloudflare/vite-plugin/bin/cf-vite build` จบด้วย exit code 0 และสร้าง Worker/assets/PWA สำเร็จ ไม่ได้แก้สคริปต์ของโครงการเพื่อหลบปัญหาข้างต้น [ผลตรวจ](../test-results/post-pull-20261208-152617/build-direct.json) · [log](../test-results/post-pull-20261208-152617/build-direct.stdout.log)
+
+รอบ Unit/React/Typecheck/Knip บันทึกสถานะไฟล์ก่อน refresh index หลัง format โดยตรวจเนื้อหาแล้วตรงกับ merge commit ทั้งหมด ผลนี้ไม่ครอบคลุม AI จริง การรับโหลดบน Cloudflare หรือการ deploy ไป production
