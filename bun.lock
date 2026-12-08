@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "timoot",
+      "name": "kin-thueng-mai-quiz",
       "devDependencies": {
         "@ai-sdk/mcp": "^2.0.107",
         "@ai-sdk/provider": "^4.0.39",

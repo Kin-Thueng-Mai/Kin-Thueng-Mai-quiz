@@ -13,9 +13,6 @@ export function HomeFooter({ onMusicCreditsClick, onSyncDevicesClick }: HomeFoot
 				flex flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-3 text-xs
 			"
 		>
-			<a href="https://github.com/TimoWilhelm/timoot" target="_blank" rel="noopener noreferrer" className={LINK}>
-				ต้นฉบับ Timoot (MIT)
-			</a>
 			<button type="button" onClick={onMusicCreditsClick} className={LINK}>
 				เครดิตเพลง
 			</button>
