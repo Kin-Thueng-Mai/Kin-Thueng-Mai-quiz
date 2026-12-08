@@ -2,6 +2,7 @@ import { ArrowRight, Check, CircleCheck, Lightbulb } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import { Button } from '@/components/button';
+import { useAutoAdvance } from '@/features/game/hooks/use-auto-advance';
 import { useHostGameContext } from '@/features/game/host/host-game-context';
 import { optionLetters, shapeColors, shapeFills } from '@/features/game/shared/shapes';
 import { cn } from '@/lib/utilities';
@@ -10,6 +11,7 @@ import { cn } from '@/lib/utilities';
 export function HostReveal() {
 	const { gameState, isAdvancing, onNextState: onNext } = useHostGameContext();
 	const { questionText, options, correctAnswerIndex, answerCounts, explanation } = gameState;
+	const secondsLeft = useAutoAdvance(onNext, isAdvancing);
 	const maxCount = Math.max(1, ...answerCounts);
 	const totalAnswers = answerCounts.reduce((a, b) => a + b, 0);
 	const correctCount = correctAnswerIndex === undefined ? 0 : (answerCounts[correctAnswerIndex] ?? 0);
@@ -37,6 +39,7 @@ export function HostReveal() {
 					"
 				>
 					ดูอันดับ
+					{secondsLeft !== undefined && <span className="font-numeric tabular-nums opacity-70">({secondsLeft})</span>}
 					<ArrowRight className="size-[1.2em]" />
 				</Button>
 			</div>

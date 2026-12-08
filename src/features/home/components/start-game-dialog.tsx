@@ -1,4 +1,4 @@
-import { ListOrdered, Loader2, Music, Play, Shuffle, VolumeX } from 'lucide-react';
+import { ListOrdered, Loader2, MousePointerClick, Music, Play, Shuffle, Timer, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/button';
@@ -48,6 +48,8 @@ function readSavedTime(): number {
 export function StartGameDialog({ open, onOpenChange, selectedQuiz }: StartGameDialogProperties) {
 	const navigate = useViewTransitionNavigate();
 	const addSecret = useHostStore((s) => s.addSecret);
+	const autoAdvance = useHostStore((s) => s.autoAdvance);
+	const setAutoAdvance = useHostStore((s) => s.setAutoAdvance);
 	const { token: turnstileToken, resetToken, TurnstileWidget } = useTurnstile();
 	const { userId } = useUserId();
 	const [timeLimitSec, setTimeLimitSec] = useState(readSavedTime);
@@ -259,6 +261,29 @@ export function StartGameDialog({ open, onOpenChange, selectedQuiz }: StartGameD
 									? 'ไม่มีข้อโบนัส'
 									: `ระบบสุ่มข้อโบนัส ${Math.min(bonus, playCount)} ข้อ`}
 						</p>
+					</fieldset>
+
+					<fieldset>
+						<legend className="mb-2 text-base font-bold text-ink-2">ไปหน้าอันดับและข้อถัดไป</legend>
+						<div className="grid grid-cols-2 gap-2.5" role="radiogroup">
+							{[
+								{ on: false, label: 'กดเอง', Icon: MousePointerClick },
+								{ on: true, label: 'อัตโนมัติ', Icon: Timer },
+							].map(({ on, label, Icon }) => (
+								<button
+									key={label}
+									type="button"
+									role="radio"
+									aria-checked={autoAdvance === on}
+									onClick={() => setAutoAdvance(on)}
+									className={cn(CHOICE, 'flex items-center justify-center gap-2', autoAdvance === on ? CHOICE_ON_DARK : CHOICE_OFF)}
+								>
+									<Icon className="size-5" aria-hidden="true" />
+									{label}
+								</button>
+							))}
+						</div>
+						<p className="mt-1.5 text-sm text-ink-2">{autoAdvance ? 'รอ 5 วินาทีแล้วไปต่อเอง กดก่อนได้' : 'ผู้จัดกดไปต่อเอง'}</p>
 					</fieldset>
 
 					<fieldset>

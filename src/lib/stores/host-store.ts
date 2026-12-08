@@ -9,13 +9,16 @@ interface HostStoreState {
 	readonly secrets: Record<string, string>;
 	readonly addSecret: (gameId: string, secret: string) => void;
 	readonly getSecret: (gameId: string) => string | undefined;
+	/** Move from the answer and leaderboard screens by itself instead of waiting for the host. */
+	readonly autoAdvance: boolean;
+	readonly setAutoAdvance: (autoAdvance: boolean) => void;
 }
 
 // ============================================================================
 // Store
 // ============================================================================
 
-/** Persisted store for host secrets (gameId -> hostSecret mapping). */
+/** Persisted store for host secrets (gameId -> hostSecret mapping) and host preferences. */
 export const useHostStore = create<HostStoreState>()(
 	persist(
 		(set, get) => ({
@@ -27,6 +30,10 @@ export const useHostStore = create<HostStoreState>()(
 				})),
 
 			getSecret: (gameId) => get().secrets[gameId],
+
+			autoAdvance: false,
+
+			setAutoAdvance: (autoAdvance) => set({ autoAdvance }),
 		}),
 		{
 			name: 'timoot-host-storage',

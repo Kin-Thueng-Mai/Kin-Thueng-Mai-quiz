@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/button';
 import { FoodAvatar } from '@/components/food-avatar';
+import { useAutoAdvance } from '@/features/game/hooks/use-auto-advance';
 import { useHostGameContext } from '@/features/game/host/host-game-context';
 import { cn } from '@/lib/utilities';
 
@@ -12,6 +13,7 @@ import type { LeaderboardEntry } from '@/features/game/hooks/use-game-web-socket
 export function HostLeaderboard() {
 	const { gameState, isAdvancing, onNextState: onNext } = useHostGameContext();
 	const { leaderboard, isLastQuestion } = gameState;
+	const secondsLeft = useAutoAdvance(onNext, isAdvancing);
 	const top5 = leaderboard.slice(0, 5);
 	const [animationPhase, setAnimationPhase] = useState<'intro' | 'reorder' | 'done'>('intro');
 
@@ -110,6 +112,7 @@ export function HostLeaderboard() {
 						"
 					>
 						{isLastQuestion ? 'ดูผลสุดท้าย' : 'ข้อถัดไป'}
+						{secondsLeft !== undefined && <span className="font-numeric tabular-nums opacity-70">({secondsLeft})</span>}
 						<ArrowRight className="size-[1.1em]" />
 					</Button>
 				</motion.div>
