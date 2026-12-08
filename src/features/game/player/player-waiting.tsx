@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { AnimatedNumber } from '@/components/animated-number';
 import { Button } from '@/components/button';
 import { FoodAvatar } from '@/components/food-avatar';
+import { EvaluationPrompt } from '@/features/evaluation/evaluation-prompt';
 import { usePlayerGameContext } from '@/features/game/player/player-game-context';
 import { optionLetters, optionTextColors } from '@/features/game/shared/shapes';
 import { useCountdown } from '@/hooks/use-countdown';
@@ -380,6 +381,7 @@ export function PlayerWaiting() {
 							</WhiteCard>
 						</div>
 					</Center>
+					<EvaluationPrompt />
 					<motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
 						<Button variant="white" size="xl" className="h-16 w-full text-xl" asChild>
 							<Link to="/" viewTransition>

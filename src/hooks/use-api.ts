@@ -4,6 +4,7 @@ import { InferRequestType, InferResponseType } from 'hono/client';
 import { hcWithType, type Client } from '@/lib/clients/api-client';
 import { apiQuizSchema } from '@shared/validation';
 
+import type { CreateTraining, EvaluationSubmission, TrainingStatus } from '@shared/evaluation';
 import type { GameResult, GameResultSummary } from '@shared/types';
 
 const client: Client = hcWithType('/');
@@ -284,5 +285,112 @@ export function useDeleteGameResult(userId: string) {
 	return useMutation({
 		mutationFn: (id: string) => fetchResults<unknown>(`/api/results/${encodeURIComponent(id)}`, userId, { method: 'DELETE' }),
 		onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['results', userId] }),
+	});
+}
+
+// ============ Post-training evaluation ============
+
+/** Failed API call with its HTTP status, so callers can tell a retry-able failure from a final one. */
+class ApiError extends Error {
+	constructor(
+		message: string,
+		readonly status: number,
+	) {
+		super(message);
+	}
+}
+
+async function unwrap<T>(response: { status: number; json: () => Promise<{ success: boolean; data?: T; error?: unknown }> }): Promise<T> {
+	const result: { success: boolean; data?: T; error?: unknown } = await response.json().catch(() => ({ success: false }));
+	if (!result.success) {
+		const message = typeof result.error === 'string' ? result.error : 'ส่งข้อมูลไม่สำเร็จ ลองอีกครั้ง';
+		throw new ApiError(message, response.status);
+	}
+	// Routes without data (submit) resolve to undefined, which callers ignore
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- data matches the route type on success
+	return result.data as T;
+}
+
+/** Busy or unreachable is worth another try; a closed round or bad input is not. */
+function isRetryable(error: Error): boolean {
+	return !(error instanceof ApiError) || error.status === 429 || error.status >= 500;
+}
+
+const evaluationKeys = {
+	training: (trainingId: string) => ['evaluation', trainingId] as const,
+	sessions: ['evaluation-admin'] as const,
+	summary: (trainingId: string) => ['evaluation-admin', trainingId] as const,
+};
+
+export function useEvaluationTraining(trainingId: string) {
+	return useQuery({
+		queryKey: evaluationKeys.training(trainingId),
+		queryFn: async () => unwrap(await client.api.evaluations[':trainingId'].$get({ param: { trainingId } })),
+		retry: (count, error) => count < 2 && isRetryable(error),
+	});
+}
+
+/** The round open right now, if any. Keeps checking so opening it late still reaches finished players. */
+export function useOpenEvaluation() {
+	return useQuery({
+		queryKey: ['evaluation', 'current'],
+		queryFn: async () => unwrap(await client.api.evaluations.current.$get()),
+		refetchInterval: (query) => (query.state.data?.trainingId ? false : 10_000),
+		staleTime: 0,
+		retry: false,
+	});
+}
+
+export function useSubmitEvaluation(trainingId: string) {
+	return useMutation({
+		// The same responseId is sent on every retry, so the sheet never gets a second row
+		mutationFn: async (submission: EvaluationSubmission) =>
+			unwrap(await client.api.evaluations[':trainingId'].responses.$post({ param: { trainingId }, json: submission })),
+		retry: (count, error) => count < 3 && isRetryable(error),
+		// Spread retries out when a whole room submits at the same moment
+		retryDelay: (attempt) => 1500 * (attempt + 1) + Math.random() * 2000,
+	});
+}
+
+export function useTrainingSessions() {
+	return useQuery({
+		queryKey: evaluationKeys.sessions,
+		queryFn: async () => unwrap(await client.api['evaluation-admin'].sessions.$get()),
+		retry: false,
+	});
+}
+
+export function useCreateTraining() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (training: CreateTraining) => unwrap(await client.api['evaluation-admin'].sessions.$post({ json: training })),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: evaluationKeys.sessions }),
+	});
+}
+
+export function useSetTrainingStatus() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async ({ trainingId, status }: { trainingId: string; status: TrainingStatus }) =>
+			unwrap(
+				await client.api['evaluation-admin'].sessions[':trainingId'].status.$put({
+					param: { trainingId },
+					json: { status },
+				}),
+			),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: evaluationKeys.sessions }),
+	});
+}
+
+export function useEvaluationSummary(trainingId: string) {
+	return useQuery({
+		queryKey: evaluationKeys.summary(trainingId),
+		queryFn: async () =>
+			unwrap(
+				await client.api['evaluation-admin'].sessions[':trainingId'].summary.$get({
+					param: { trainingId },
+				}),
+			),
+		retry: false,
 	});
 }

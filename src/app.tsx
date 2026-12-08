@@ -4,6 +4,8 @@ import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import { RootLayout } from '@/components/layout';
 import { Toaster } from '@/components/toast/toaster';
 import { ErrorBoundary, RouteErrorBoundary } from '@/features/error';
+import { EvaluatePage } from '@/features/evaluation/evaluate-page';
+import { EvaluationAdminPage } from '@/features/evaluation/evaluation-admin-page';
 import { HostPage } from '@/features/game/host/host-page';
 import { PlayerPage } from '@/features/game/player/player-page';
 import { HomePage } from '@/features/home/home-page';
@@ -31,6 +33,16 @@ const router = createBrowserRouter([
 			{
 				path: '/results',
 				element: <ResultsPage />,
+				errorElement: <RouteErrorBoundary />,
+			},
+			{
+				path: '/evaluations',
+				element: <EvaluationAdminPage />,
+				errorElement: <RouteErrorBoundary />,
+			},
+			{
+				path: '/evaluate/:trainingId',
+				element: <EvaluatePage />,
 				errorElement: <RouteErrorBoundary />,
 			},
 			{

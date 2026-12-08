@@ -1,19 +1,17 @@
 import { expect, test } from 'playwright/test';
 
 test.describe('Home Page', () => {
-	test('shows the room code box and the host link', async ({ page }) => {
+	test('shows the room code box and no host link', async ({ page }) => {
 		await page.goto('/');
 
 		await expect(page.getByText('รหัสห้องบนจอใหญ่')).toBeVisible();
 		await expect(page.getByPlaceholder('กรอกรหัส')).toBeVisible();
 		await expect(page.getByRole('button', { name: /เข้าร่วม/ })).toBeDisabled();
-		await expect(page.getByRole('link', { name: 'สำหรับผู้จัดเกม' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'สำหรับผู้จัดเกม' })).toBeHidden();
 	});
 
 	test('host can open a room from a ready-made quiz', async ({ page }) => {
-		await page.goto('/');
-		await page.getByRole('link', { name: 'สำหรับผู้จัดเกม' }).click();
-		await expect(page).toHaveURL('/host');
+		await page.goto('/host');
 
 		// Each ready-made set is one big button ending in "เปิดห้อง"
 		await page

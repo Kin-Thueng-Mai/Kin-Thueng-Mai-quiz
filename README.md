@@ -26,6 +26,7 @@ Every game runs on its own Durable Object, keeping state synced across all playe
 - **Instant Join** — PIN code or QR scan, no app download needed
 - **Speed Scoring** — Faster correct answers = more points
 - **Quiz Editor** — Build and customize your own quizzes
+- **Post-training Evaluation** — Participants answer on their phones from a QR code; answers are stored in Google Sheets ([setup](apps-script/README.md))
 - **Edge-Native** — Runs entirely on Cloudflare Workers and Durable Objects
 
 ## Tech Stack

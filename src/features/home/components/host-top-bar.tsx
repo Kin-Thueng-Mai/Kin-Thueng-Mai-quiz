@@ -1,13 +1,14 @@
-import { ClipboardList, LayoutGrid } from 'lucide-react';
+import { ClipboardList, LayoutGrid, MessageSquareText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { cn } from '@/lib/utilities';
 
-/** Orange bar on the host pages: logo plus the two host sections. */
-export function HostTopBar({ active }: { active: 'quizzes' | 'results' }) {
+/** Orange bar on the host pages: logo plus the host sections. */
+export function HostTopBar({ active }: { active: 'quizzes' | 'results' | 'evaluations' }) {
 	const items = [
 		{ key: 'quizzes', to: '/host', label: 'ชุดคำถาม', Icon: LayoutGrid },
 		{ key: 'results', to: '/results', label: 'ผลการทดสอบ', Icon: ClipboardList },
+		{ key: 'evaluations', to: '/evaluations', label: 'แบบประเมิน', Icon: MessageSquareText },
 	] as const;
 	return (
 		<header className="bg-orange text-white">
@@ -41,8 +42,8 @@ export function HostTopBar({ active }: { active: 'quizzes' | 'results' }) {
 							<Icon className="size-5" aria-hidden="true" />
 							<span
 								className="
-									hidden
-									sm:inline
+									sr-only
+									sm:not-sr-only
 								"
 							>
 								{label}

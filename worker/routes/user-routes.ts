@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 
 import { quizRoutes, gameRoutes, imageRoutes, syncRoutes, versionRoutes } from '.';
+import { evaluationRoutes } from './evaluation-routes';
 import { resultRoutes } from './result-routes';
 
 /**
@@ -13,7 +14,8 @@ const apiRoutes = new Hono<{ Bindings: never }>()
 	.route('', imageRoutes)
 	.route('', syncRoutes)
 	.route('', versionRoutes)
-	.route('', resultRoutes);
+	.route('', resultRoutes)
+	.route('', evaluationRoutes);
 
 /** @public */
 export type ApiRoutes = typeof apiRoutes;
