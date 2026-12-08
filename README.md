@@ -1,14 +1,14 @@
-# Timoot
+# กินถึงไหม ควิซ
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/TimoWilhelm/timoot)
+![กินถึงไหม ควิซ](org/assets/screenshot.png)
 
-![Timoot Screenshot](org/assets/screenshot.png)
+เกมตอบคำถามสุขภาพ เล่นพร้อมกันทั้งห้อง ใช้ในการอบรม NCDs Smart Tracker (กินถึงไหม)
 
-Real-time quiz games that bring people together. Built on Cloudflare's edge.
+Live: https://quiz.kinthuengmai.com
 
-## What is Timoot?
+## What is it?
 
-Timoot turns any gathering into an interactive quiz experience. Whether you're running a team all-hands, teaching a class, or just hanging out with friends — Timoot makes it easy to create and host live trivia.
+A live quiz for training sessions of the กินถึงไหม health programme: the trainer runs the quiz on the big screen and the room answers from their phones.
 
 **How it works:**
 
@@ -56,8 +56,8 @@ Every game runs on its own Durable Object, keeping state synced across all playe
 
 ```bash
 # Clone the repo
-git clone https://github.com/TimoWilhelm/timoot.git
-cd timoot
+git clone https://github.com/Kin-Thueng-Mai/Kin-Thueng-Mai-quiz.git
+cd Kin-Thueng-Mai-quiz
 
 # Install dependencies
 bun install
@@ -107,4 +107,4 @@ bun run deploy
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE). Based on the open-source quiz game by Timo Wilhelm.

@@ -279,7 +279,7 @@ jobs:
 
       - name: Start dev server
         run: |
-          bunx vite --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/timoot-dev-server.log" 2>&1 &
+          bunx vite --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/quiz-dev-server.log" 2>&1 &
           echo "DEV_SERVER_PID=$!" >> $GITHUB_ENV
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -297,7 +297,7 @@ jobs:
 
             if ! kill -0 "$DEV_SERVER_PID" 2>/dev/null; then
               echo "::error::Dev server exited before becoming ready"
-              cat "$RUNNER_TEMP/timoot-dev-server.log"
+              cat "$RUNNER_TEMP/quiz-dev-server.log"
               exit 1
             fi
 
@@ -305,7 +305,7 @@ jobs:
           done
 
           echo "::error::Dev server did not become ready within 60 seconds"
-          cat "$RUNNER_TEMP/timoot-dev-server.log"
+          cat "$RUNNER_TEMP/quiz-dev-server.log"
           exit 1
 
       - name: Run integration tests
@@ -360,7 +360,7 @@ jobs:
 
       - name: Start dev server
         run: |
-          bunx vite --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/timoot-dev-server.log" 2>&1 &
+          bunx vite --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/quiz-dev-server.log" 2>&1 &
           echo "DEV_SERVER_PID=$!" >> $GITHUB_ENV
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -378,7 +378,7 @@ jobs:
 
             if ! kill -0 "$DEV_SERVER_PID" 2>/dev/null; then
               echo "::error::Dev server exited before becoming ready"
-              cat "$RUNNER_TEMP/timoot-dev-server.log"
+              cat "$RUNNER_TEMP/quiz-dev-server.log"
               exit 1
             fi
 
@@ -386,7 +386,7 @@ jobs:
           done
 
           echo "::error::Dev server did not become ready within 60 seconds"
-          cat "$RUNNER_TEMP/timoot-dev-server.log"
+          cat "$RUNNER_TEMP/quiz-dev-server.log"
           exit 1
 
       - name: Run E2E tests

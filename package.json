@@ -1,5 +1,5 @@
 {
-	"name": "timoot",
+	"name": "kin-thueng-mai-quiz",
 	"version": "0.0.0",
 	"devDependencies": {
 		"@ai-sdk/mcp": "^2.0.107",
