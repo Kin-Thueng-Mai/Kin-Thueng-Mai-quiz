@@ -40,8 +40,9 @@ const preview: Preview = {
 				};
 			}, [selectedValue]);
 
-			// Screens that read server data (such as the evaluation prompt on the final screen) need a client; a fresh one per story
-			const [queryClient] = React.useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+			// Screens that read server data (such as the evaluation prompt on the final screen) need a client.
+			// Stories have no API behind them, so queries never run: a request finishing after the story ends fails the run.
+			const [queryClient] = React.useState(() => new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } }));
 
 			return (
 				<QueryClientProvider client={queryClient}>
