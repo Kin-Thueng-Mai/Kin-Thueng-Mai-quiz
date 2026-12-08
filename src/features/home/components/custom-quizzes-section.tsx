@@ -152,14 +152,13 @@ export function CustomQuizzesSection({
 		<section>
 			<div className="mb-4">
 				<h2 className="text-2xl font-bold">ชุดคำถามของคุณ</h2>
-				<p className="text-base text-ink-2">สร้างชุดเอง เก็บไว้ในเครื่องนี้</p>
+				<p className="text-base text-ink-2">แก้ข้อ เพิ่มข้อ ตั้งข้อโบนัสเองได้ ใช้เครื่องอื่นกดซิงก์อุปกรณ์ด้านล่าง</p>
 			</div>
 			<LayoutGroup id="custom-quizzes">
 				<div
 					className="
 						grid gap-3
 						sm:grid-cols-2
-						lg:grid-cols-4
 					"
 				>
 					<button

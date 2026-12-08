@@ -4,9 +4,6 @@ import { CustomQuizzesSection, FeaturedQuizzesSection } from '@/features/home/co
 
 import type { Quiz } from '@shared/types';
 
-/** The training uses only the prepared sets; making your own set stays in the code, switched off. */
-const SHOW_CUSTOM_QUIZZES = false;
-
 interface QuizSectionsProperties {
 	predefinedQuizQuery: { promise: Promise<Quiz[]> };
 	customQuizQuery: { promise: Promise<Quiz[]> };
@@ -17,6 +14,8 @@ interface QuizSectionsProperties {
 	onResetTurnstile: () => void;
 	onSelectQuiz: (quiz: Quiz) => void;
 	onEditQuiz: (quizId: string) => void;
+	/** Opens a prepared set in the editor as a copy. */
+	onCopyQuiz: (quizId: string) => void;
 	onDeleteQuiz: (quizId: string) => void;
 }
 
@@ -34,6 +33,7 @@ export function QuizSections({
 	onResetTurnstile,
 	onSelectQuiz,
 	onEditQuiz,
+	onCopyQuiz,
 	onDeleteQuiz,
 }: QuizSectionsProperties) {
 	const predefinedQuizzes = use(predefinedQuizQuery.promise);
@@ -41,20 +41,23 @@ export function QuizSections({
 
 	return (
 		<div className="flex flex-col gap-10">
-			<FeaturedQuizzesSection quizzes={predefinedQuizzes} startingQuizId={startingQuizId} onSelectQuiz={onSelectQuiz} />
+			<FeaturedQuizzesSection
+				quizzes={predefinedQuizzes}
+				startingQuizId={startingQuizId}
+				onSelectQuiz={onSelectQuiz}
+				onCopyQuiz={onCopyQuiz}
+			/>
 
-			{SHOW_CUSTOM_QUIZZES && (
-				<CustomQuizzesSection
-					quizzes={customQuizzes}
-					userId={userId}
-					turnstileToken={turnstileToken}
-					TurnstileWidget={TurnstileWidget}
-					onResetTurnstile={onResetTurnstile}
-					onSelectQuiz={onSelectQuiz}
-					onEditQuiz={onEditQuiz}
-					onDeleteQuiz={onDeleteQuiz}
-				/>
-			)}
+			<CustomQuizzesSection
+				quizzes={customQuizzes}
+				userId={userId}
+				turnstileToken={turnstileToken}
+				TurnstileWidget={TurnstileWidget}
+				onResetTurnstile={onResetTurnstile}
+				onSelectQuiz={onSelectQuiz}
+				onEditQuiz={onEditQuiz}
+				onDeleteQuiz={onDeleteQuiz}
+			/>
 		</div>
 	);
 }

@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import { env, exports } from 'cloudflare:workers';
 import { Hono } from 'hono';
 
+import { pickQuestions } from '@shared/pick-questions';
 import { createGameRequestSchema } from '@shared/validation';
 
 import { GENERAL_KNOWLEDGE_QUIZ, PREDEFINED_QUIZZES } from '../lib/quizzes';
@@ -111,7 +112,7 @@ export const gameRoutes = new Hono<{ Bindings: never }>()
 			const rateLimitResponse = await checkRateLimit(c, env.GAME_RATE_LIMITER, 'game-create');
 			if (rateLimitResponse) return rateLimitResponse;
 
-			const { quizId, code, timeLimitSec, testType } = c.req.valid('json');
+			const { quizId, code, timeLimitSec, testType, questionCount, shuffle, bonusCount } = c.req.valid('json');
 			const hostUserId = getUserId(c);
 
 			// Resolve questions from quiz ID
@@ -133,6 +134,7 @@ export const gameRoutes = new Hono<{ Bindings: never }>()
 				}
 			}
 
+			questions = pickQuestions(questions, { count: questionCount, shuffle, bonusCount });
 			const timeLimitMs = timeLimitSec ? timeLimitSec * 1000 : undefined;
 
 			// The host's own code, or a short number that is easy to type on a phone

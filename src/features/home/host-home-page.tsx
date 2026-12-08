@@ -114,6 +114,7 @@ export function HostHomePage() {
 							onResetTurnstile={resetToken}
 							onSelectQuiz={handleSelectQuiz}
 							onEditQuiz={(quizId) => navigate(`/edit/${quizId}`)}
+							onCopyQuiz={(quizId) => navigate(`/edit?from=${encodeURIComponent(quizId)}`)}
 							onDeleteQuiz={handleOpenDeleteDialog}
 						/>
 					</Suspense>
@@ -124,7 +125,12 @@ export function HostHomePage() {
 			<HomeFooter onMusicCreditsClick={() => setMusicCreditsOpen(true)} onSyncDevicesClick={() => setSyncDevicesOpen(true)} />
 
 			<DeleteQuizDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} onConfirm={handleConfirmDelete} />
-			<StartGameDialog open={startGameOpen} onOpenChange={setStartGameOpen} selectedQuiz={selectedQuizForGame} />
+			<StartGameDialog
+				key={selectedQuizForGame?.id}
+				open={startGameOpen}
+				onOpenChange={setStartGameOpen}
+				selectedQuiz={selectedQuizForGame}
+			/>
 			<MusicCreditsDialog open={musicCreditsOpen} onOpenChange={setMusicCreditsOpen} />
 			<SyncDevicesDialog
 				open={syncDevicesOpen}

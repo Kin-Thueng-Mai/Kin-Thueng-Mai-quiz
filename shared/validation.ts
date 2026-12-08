@@ -187,6 +187,12 @@ export const createGameRequestSchema = z.object({
 	timeLimitSec: z.number().int().min(5).max(120).optional(),
 	/** What the game is for, so results can be compared later. */
 	testType: z.enum(['pre', 'post', 'practice']).optional(),
+	/** How many questions to play; left out plays the whole set. */
+	questionCount: z.number().int().min(1).max(100).optional(),
+	/** Random order (and a random set when questionCount is smaller than the set). */
+	shuffle: z.boolean().optional(),
+	/** Left out keeps the set's double-point questions; a number picks that many at random instead. */
+	bonusCount: z.number().int().min(0).max(20).optional(),
 });
 
 /**

@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { FormProvider, SubmitHandler } from 'react-hook-form';
-import { Link, useBlocker, useParams } from 'react-router-dom';
+import { Link, useBlocker, useParams, useSearchParams } from 'react-router-dom';
 
 import {
 	AlertDialog,
@@ -27,12 +27,15 @@ import { ImageSelectionDialog } from '@/features/quiz-editor/components/image-se
 import { QuizQuestionCard } from '@/features/quiz-editor/components/quiz-question-card';
 import { useQuizForm } from '@/features/quiz-editor/hooks/use-quiz-form';
 import { useViewTransitionNavigate } from '@/hooks/ui/use-view-transition-navigate';
-import { useCreateQuiz, useCustomQuizzes, useGenerateQuestion, useQuizDetail, useUpdateQuiz } from '@/hooks/use-api';
+import { useCreateQuiz, useCustomQuizzes, useGenerateQuestion, usePredefinedQuizzes, useQuizDetail, useUpdateQuiz } from '@/hooks/use-api';
 import { useUserId } from '@/hooks/use-user-id';
 import { cn } from '@/lib/utilities';
 import { LIMITS, type QuizFormInput } from '@shared/validation';
 
 import type { Question } from '@shared/types';
+
+/** Off for the training: AI-written health questions are not checked by the health team. */
+const SHOW_AI_QUESTION_HELP = false;
 
 type QuizFormData = {
 	title: string;
@@ -44,6 +47,8 @@ type QuizFormData = {
  */
 export function QuizEditorPage() {
 	const { quizId } = useParams<{ quizId?: string }>();
+	const [searchParameters] = useSearchParams();
+	const fromQuizId = searchParameters.get('from') ?? undefined;
 
 	return (
 		<div className="relative isolate min-h-screen bg-muted/50">
@@ -54,6 +59,10 @@ export function QuizEditorPage() {
 			{quizId ? (
 				<Suspense fallback={<LoadingFallback message="กำลังโหลด..." />}>
 					<EditQuizForm quizId={quizId} />
+				</Suspense>
+			) : fromQuizId ? (
+				<Suspense fallback={<LoadingFallback message="กำลังโหลด..." />}>
+					<CopyQuizForm fromQuizId={fromQuizId} />
 				</Suspense>
 			) : (
 				<NewQuizForm />
@@ -71,22 +80,43 @@ function EditQuizForm({ quizId }: { quizId: string }) {
 	const quizQuery = useQuizDetail(userId, quizId);
 	const quizData = use(quizQuery.promise);
 
-	const initialFormData = useMemo(
-		(): QuizFormInput => ({
-			...quizData,
-			questions: quizData.questions.map((q) => ({
-				...q,
-				options: q.options.map((opt) => ({ value: opt })),
-				correctAnswerIndex: String(q.correctAnswerIndex),
-				backgroundImage: q.backgroundImage,
-				// The explanation box is always on screen: start it as '' so an untouched form is not "changed"
-				explanation: q.explanation ?? '',
-			})),
-		}),
-		[quizData],
-	);
+	const initialFormData = useMemo(() => toFormInput(quizData), [quizData]);
 
 	return <QuizEditorForm quizId={quizId} initialData={initialFormData} />;
+}
+
+/** A quiz as the form holds it: options as objects, the answer as a string. */
+function toFormInput(quiz: QuizFormData): QuizFormInput {
+	return {
+		title: quiz.title,
+		questions: quiz.questions.map((q) => ({
+			...q,
+			options: q.options.map((opt) => ({ value: opt })),
+			correctAnswerIndex: String(q.correctAnswerIndex),
+			backgroundImage: q.backgroundImage,
+			// The explanation box is always on screen: start it as '' so an untouched form is not "changed"
+			explanation: q.explanation ?? '',
+		})),
+	};
+}
+
+/**
+ * A prepared set opened for editing: the form starts from a copy, and saving makes it the host's own set.
+ * The prepared set itself never changes.
+ */
+function CopyQuizForm({ fromQuizId }: { fromQuizId: string }) {
+	const predefinedQuery = usePredefinedQuizzes();
+	const predefined = use(predefinedQuery.promise);
+	const source = predefined.find((quiz) => quiz.id === fromQuizId);
+
+	const initialFormData = useMemo(
+		() =>
+			source ? toFormInput({ title: `${source.title} (ฉบับแก้)`.slice(0, LIMITS.QUIZ_TITLE_MAX), questions: source.questions }) : undefined,
+		[source],
+	);
+
+	if (!initialFormData) return <NewQuizForm />;
+	return <QuizEditorForm initialData={initialFormData} isCopy />;
 }
 
 /**
@@ -113,12 +143,14 @@ function NewQuizForm() {
 interface QuizEditorFormProperties {
 	quizId?: string;
 	initialData: QuizFormInput;
+	/** Started from a prepared set: saving creates a new set of the host's own. */
+	isCopy?: boolean;
 }
 
 /**
  * Shared form component for both edit and create flows
  */
-function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
+function QuizEditorForm({ quizId, initialData, isCopy = false }: QuizEditorFormProperties) {
 	const navigate = useViewTransitionNavigate();
 	const { userId } = useUserId();
 
@@ -278,9 +310,10 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 									sm:text-4xl
 								`}
 							>
-								{quizId ? 'แก้ไขชุดคำถาม' : 'สร้างชุดคำถามใหม่'}
+								{quizId || isCopy ? 'แก้ไขชุดคำถาม' : 'สร้างชุดคำถามใหม่'}
 							</h1>
 						</div>
+						{isCopy && <p className="-mt-4 text-base text-ink-2">บันทึกแล้วจะเป็นชุดใหม่ของคุณ ชุดเดิมไม่เปลี่ยน</p>}
 						<Card>
 							<CardHeader>
 								<CardTitle>รายละเอียด</CardTitle>
@@ -335,40 +368,42 @@ function QuizEditorForm({ quizId, initialData }: QuizEditorFormProperties) {
 								>
 									<PlusCircle className="mr-2 size-6" /> เพิ่มข้อ
 								</Button>
-								<Button
-									type="button"
-									variant="accent"
-									onClick={generateQuestion}
-									disabled={isGeneratingQuestion}
-									className={cn(
-										`
-											flex-1 overflow-hidden py-4 text-base
-											sm:py-8 sm:text-lg
-										`,
-										isGeneratingQuestion && 'cursor-wait opacity-100!',
-									)}
-								>
-									{isGeneratingQuestion && (
-										<>
-											<motion.div
-												aria-hidden="true"
-												className="pointer-events-none absolute inset-0 opacity-25"
-												style={{
-													backgroundImage:
-														'repeating-linear-gradient(45deg, rgba(0,0,0,0.18) 0, rgba(0,0,0,0.18) 6px, transparent 6px, transparent 14px)',
-													backgroundSize: '40px 40px',
-												}}
-												animate={{ backgroundPosition: ['0px 0px', '80px 0px'] }}
-												transition={{ duration: 1.2, ease: 'linear', repeat: Infinity }}
-											/>
-											<div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/20" />
-										</>
-									)}
-									<span className="relative z-10 flex items-center">
-										{isGeneratingQuestion ? <Loader2 className="mr-2 size-5 animate-spin" /> : <Sparkles className="mr-2 size-5" />}
-										{isGeneratingQuestion ? 'กำลังคิด...' : 'ให้ AI ช่วยคิดข้อ'}
-									</span>
-								</Button>
+								{SHOW_AI_QUESTION_HELP && (
+									<Button
+										type="button"
+										variant="accent"
+										onClick={generateQuestion}
+										disabled={isGeneratingQuestion}
+										className={cn(
+											`
+												flex-1 overflow-hidden py-4 text-base
+												sm:py-8 sm:text-lg
+											`,
+											isGeneratingQuestion && 'cursor-wait opacity-100!',
+										)}
+									>
+										{isGeneratingQuestion && (
+											<>
+												<motion.div
+													aria-hidden="true"
+													className="pointer-events-none absolute inset-0 opacity-25"
+													style={{
+														backgroundImage:
+															'repeating-linear-gradient(45deg, rgba(0,0,0,0.18) 0, rgba(0,0,0,0.18) 6px, transparent 6px, transparent 14px)',
+														backgroundSize: '40px 40px',
+													}}
+													animate={{ backgroundPosition: ['0px 0px', '80px 0px'] }}
+													transition={{ duration: 1.2, ease: 'linear', repeat: Infinity }}
+												/>
+												<div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/20" />
+											</>
+										)}
+										<span className="relative z-10 flex items-center">
+											{isGeneratingQuestion ? <Loader2 className="mr-2 size-5 animate-spin" /> : <Sparkles className="mr-2 size-5" />}
+											{isGeneratingQuestion ? 'กำลังคิด...' : 'ให้ AI ช่วยคิดข้อ'}
+										</span>
+									</Button>
+								)}
 							</div>
 						)}
 
