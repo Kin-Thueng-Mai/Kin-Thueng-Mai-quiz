@@ -14,8 +14,9 @@ export interface ImageOptimizationOptions {
  * Docs: https://developers.cloudflare.com/images/image-resizing/url-format/
  */
 export function getOptimizedImageUrl(source: string, options: ImageOptimizationOptions = {}) {
-	// Disable optimizations in development as cdn-cgi is not available
-	if (import.meta.env.DEV) {
+	// cdn-cgi is not available in development, and the live quiz domain has no Image
+	// Transformations (/cdn-cgi/image/... answers 404), so resizing is opt-in per build.
+	if (import.meta.env.DEV || import.meta.env.VITE_IMAGE_RESIZING !== 'true') {
 		return source;
 	}
 
