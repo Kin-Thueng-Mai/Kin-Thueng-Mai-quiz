@@ -95,11 +95,12 @@ export function HostReveal() {
 				})}
 			</div>
 
-			{/* Tiles */}
+			{/* Tiles: 2 x 2, or one row of 2 */}
 			<div
-				className="
-					grid h-[20vh] shrink-0 grid-cols-2 grid-rows-2 gap-x-[1.2vw] gap-y-[1.4vh]
-				"
+				className={cn(
+					'grid shrink-0 grid-cols-2 gap-x-[1.2vw] gap-y-[1.4vh]',
+					options.length <= 2 ? 'h-[11vh] grid-rows-1' : 'h-[20vh] grid-rows-2',
+				)}
 			>
 				{options.map((option, index) => {
 					const isCorrect = index === correctAnswerIndex;

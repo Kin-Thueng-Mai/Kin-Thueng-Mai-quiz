@@ -177,3 +177,21 @@ export const ThreeOptions: Story = {
 			players: Array.from({ length: 6 }).map((_, index) => ({ id: `${index}`, name: `Player ${index}` })),
 		}),
 };
+
+export const TwoOptionsWithPicture: Story = {
+	render: () =>
+		renderStory({
+			questionText: 'จานเดิม แต่รูปนี้ AI อาจทายพลาด เพราะอะไร',
+			options: ['เพราะรูปมืดและเบลอ', 'เพราะกะเพราไม่มีในระบบ'],
+			questionIndex: 9,
+			answeredCount: 3,
+			backgroundImage: '/images/ai/rice-dark-blur.webp',
+		}),
+	play: async ({ canvas, step }) => {
+		await step('Two options share one row of wide tiles', async () => {
+			const first = canvas.getByText('เพราะรูปมืดและเบลอ');
+			await expect(canvas.getByText('เพราะกะเพราไม่มีในระบบ')).toBeInTheDocument();
+			await expect(first.closest('.grid')).toHaveClass('grid-rows-1');
+		});
+	},
+};

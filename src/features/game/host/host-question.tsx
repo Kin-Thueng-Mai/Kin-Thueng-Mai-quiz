@@ -91,6 +91,8 @@ export function HostQuestion() {
 	}, [phase, timeLimitMs]);
 
 	const hasImage = !!backgroundImage && !imageError;
+	// Two-option questions (why A or B) fill one row of wide tiles, so the picture gets the room.
+	const isTwoOptions = options.length <= 2;
 	const timerMs = isReading ? readingProgress * readingDurationMs : msLeft;
 	const timerTotal = isReading ? readingDurationMs : timeLimitMs;
 	const seconds = Math.ceil(timerMs / 1000);
@@ -193,7 +195,7 @@ export function HostQuestion() {
 						<img
 							src={getOptimizedImageUrl(backgroundImage, { width: 1280 })}
 							alt=""
-							className="h-full max-h-[30vh] rounded-3xl object-contain"
+							className={cn('h-full rounded-3xl object-contain', isTwoOptions ? 'max-h-[44vh]' : 'max-h-[30vh]')}
 							onError={() => setImageError(true)}
 						/>
 					) : (
@@ -221,12 +223,12 @@ export function HostQuestion() {
 				</div>
 			</div>
 
-			{/* Answers: 2 x 2 raised tiles */}
+			{/* Answers: 2 x 2 raised tiles, or one row of 2 */}
 			<div
-				className="
-					grid h-[36vh] shrink-0 grid-cols-2 grid-rows-2 gap-x-[1.4vw] gap-y-[2.2vh]
-					pb-[0.8vh]
-				"
+				className={cn(
+					'grid shrink-0 grid-cols-2 gap-x-[1.4vw] gap-y-[2.2vh] pb-[0.8vh]',
+					isTwoOptions ? 'h-[22vh] grid-rows-1' : 'h-[36vh] grid-rows-2',
+				)}
 			>
 				{options.map((option, index) => (
 					<motion.div
