@@ -4,7 +4,8 @@ import type { Question, Quiz } from '@shared/types';
 
 /**
  * Question sets for the กินถึงไหม training.
- * The 20 questions come from slides/quiz-training.md (scripts/import-quiz-md.py).
+ * The 20 questions come from slides/quiz-training-v2.md (scripts/import-quiz-md.py):
+ * 11 NCDs questions plus 9 picture questions on using the app AI wisely.
  */
 
 /** Default quiz (used when a game is created without a quiz id). */
