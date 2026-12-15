@@ -1,11 +1,13 @@
+import { AI_MIX_QUIZ } from './ai-mix-quiz';
 import { TRAINING_QUIZ } from './training-quiz';
 
 import type { Question, Quiz } from '@shared/types';
 
 /**
  * Question sets for the กินถึงไหม training.
- * The 20 questions come from slides/quiz-training-v2.md (scripts/import-quiz-md.py):
- * 11 NCDs questions plus 9 picture questions on using the app AI wisely.
+ * The 20 training questions come from slides/quiz-training.md, and the new mixed set
+ * (11 of them plus 9 picture questions on using the app AI wisely) from
+ * slides/quiz-training-v2.md; both through scripts/import-quiz-md.py.
  */
 
 /** Default quiz (used when a game is created without a quiz id). */
@@ -29,6 +31,7 @@ const WARM_UP_QUIZ: Question[] = [
 
 export const PREDEFINED_QUIZZES: Quiz[] = [
 	{ id: 'general', title: 'แบบทดสอบความรู้', questions: GENERAL_KNOWLEDGE_QUIZ, type: 'predefined' },
+	{ id: 'ai-mix', title: 'ชุดใหม่ ผสมรู้เท่าทัน AI', questions: AI_MIX_QUIZ, type: 'predefined' },
 	{ id: 'part1', title: 'ครึ่งแรก ข้อ 1-10', questions: TRAINING_QUIZ.slice(0, 10), type: 'predefined' },
 	{ id: 'part2', title: 'ครึ่งหลัง ข้อ 11-20', questions: TRAINING_QUIZ.slice(10), type: 'predefined' },
 	{ id: 'warmup', title: 'อุ่นเครื่อง 2 ข้อ', questions: WARM_UP_QUIZ, type: 'predefined' },

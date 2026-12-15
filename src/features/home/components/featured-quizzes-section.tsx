@@ -17,6 +17,8 @@ interface FeaturedQuizzesSectionProperties {
 
 /** The full set is the one used for the before/after test. */
 const MAIN_QUIZ_ID = 'general';
+/** The newest prepared set gets a badge so hosts can find it. */
+const NEW_QUIZ_ID = 'ai-mix';
 /** Rough minutes per question: reading, answering, reveal and ranking. */
 const MINUTES_PER_QUESTION = 0.75;
 
@@ -61,6 +63,15 @@ export function FeaturedQuizzesSection({ quizzes, startingQuizId, onSelectQuiz, 
 										"
 									>
 										ใช้สอบก่อนและหลัง
+									</span>
+								)}
+								{quiz.id === NEW_QUIZ_ID && (
+									<span
+										className="
+											rounded-full bg-blue px-3 py-1 text-sm font-bold text-white
+										"
+									>
+										ชุดใหม่ มีรูป
 									</span>
 								)}
 							</div>

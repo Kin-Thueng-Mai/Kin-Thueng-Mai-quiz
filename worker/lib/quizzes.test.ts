@@ -112,6 +112,16 @@ describe('quizzes.ts', () => {
 			expect(general?.questions.length).toBe(20);
 		});
 
+		it('contains the mixed set with 9 picture questions, 4 of them with 2 options', () => {
+			const mix = PREDEFINED_QUIZZES.find((q) => q.id === 'ai-mix');
+			expect(mix?.questions.length).toBe(20);
+			const pictures = mix!.questions.filter((q) => q.backgroundImage);
+			expect(pictures).toHaveLength(9);
+			for (const q of pictures) expect(q.backgroundImage).toMatch(/^\/images\/ai\/[\w-]+\.webp$/);
+			expect(mix!.questions.filter((q) => q.options.length === 2)).toHaveLength(4);
+			for (const q of mix!.questions) expect(q.correctAnswerIndex).toBeLessThan(q.options.length);
+		});
+
 		it('contains the warm-up quiz', () => {
 			const warmup = PREDEFINED_QUIZZES.find((q) => q.id === 'warmup');
 			expect(warmup).toBeDefined();
